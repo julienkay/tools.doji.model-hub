@@ -287,6 +287,58 @@ namespace Doji.AI.ModelHub.Editor.Tests
             Assert.That(plan.Problems.Single(), Does.Contain("unet/config.json"));
         }
 
+        /// <summary>
+        /// Verifies a ready selection of GGUF files only reaches the registry: it has no runtime model files, and its
+        /// GGUF files are data files.
+        /// </summary>
+        [Test]
+        public void Build_DeliversASelectionOfGgufFilesOnly()
+        {
+            var snapshot = Path.Combine(_rootDirectory, "gguf-snapshot");
+            var ggufPath = Path.Combine(snapshot, "model-q8_0.gguf");
+            Directory.CreateDirectory(snapshot);
+            File.WriteAllText(ggufPath, "GGUF");
+            var dependency = new DiscoveredModelDependency(
+                "tools.doji.a",
+                "tools.doji.a",
+                "1.0.0",
+                "/tmp/tools.doji.a",
+                "/tmp/tools.doji.a/model-hub-manifest.json",
+                new ModelDependencyDefinition("doji/test-model", "main", new[] { new ModelDependencyFileDefinition("model-q8_0.gguf") }));
+            var metadata = new SharedImportMetadata
+            {
+                Repository = "doji/test-model",
+                ResolvedCommitHash = "abc123",
+                RawSnapshotRootPath = snapshot,
+                RepositoryFiles = new[] { new RepositoryFileMetadata { RepoPath = "model-q8_0.gguf", SizeInBytes = 4, EntityTag = "etag-gguf" } },
+                RuntimeFiles = Array.Empty<ImportedRuntimeFileMetadata>()
+            };
+            var status = new DependencyStatus(
+                dependency, DependencyState.Ready, DependencyReasonCode.None, "Ready.", null, null, null, null, null, null, null, metadata);
+
+            var plan = Plan(ModelDelivery.Bundle, status);
+            var editor = PlanForEditor(ModelDelivery.Bundle, status);
+
+            Assert.That(plan.Problems, Is.Empty);
+            var model = plan.Registry.packages.Single().models.Single();
+            Assert.That(model.files, Is.Empty);
+            Assert.That(model.dataFiles.Single().relativePath, Is.EqualTo("model-hub/files/doji/test-model/model-q8_0.gguf"));
+            Assert.That(plan.BundledFiles, Does.Contain((ggufPath, model.dataFiles.Single().relativePath)));
+            Assert.That(editor.Registry.packages.Single().models.Single().dataFiles.Single().localPath, Is.EqualTo(ggufPath));
+        }
+
+        /// <summary>
+        /// Verifies runtime model files are required only when the selection has <c>.onnx</c> or <c>.sentis</c> files.
+        /// </summary>
+        [Test]
+        public void HasRuntimeModels_IsTrueWithoutModelFilesOnlyForASelectionWithoutModels()
+        {
+            var none = Array.Empty<ImportedRuntimeFileMetadata>();
+            Assert.That(ProjectImportService.HasRuntimeModels(none, selectsModelFiles: false), Is.True);
+            Assert.That(ProjectImportService.HasRuntimeModels(none, selectsModelFiles: true), Is.False);
+            Assert.That(ProjectImportService.HasRuntimeModels(new[] { SentisFile("sentis/model.sentis") }, selectsModelFiles: true), Is.True);
+        }
+
         private DependencyStatus ReadyWithDataFiles(string snapshot)
         {
             var dependency = new DiscoveredModelDependency(

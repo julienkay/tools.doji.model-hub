@@ -152,7 +152,7 @@ namespace Doji.AI.ModelHub.Editor
 
             if (TryReadSharedMetadata(sharedMetadataAbsolutePath, out var existingSharedMetadata) &&
                 DescribeStaleShared(existingSharedMetadata, cachedSnapshot.Metadata, cachedSnapshot.SnapshotRootPath, cachedSnapshot.MetadataPath, selectedModelRepoPaths) == null &&
-                HasRuntimeModels(existingSharedMetadata.RuntimeFiles))
+                HasRuntimeModels(existingSharedMetadata.RuntimeFiles, selectedModelRepoPaths.Any()))
             {
                 if (!TryReadBindingMetadata(bindingMetadataAbsolutePath, out var existingBindingMetadata) ||
                     DescribeStaleBinding(existingBindingMetadata, dependency, resolvedCommitHash, recipeSetHash) != null)
@@ -372,10 +372,15 @@ namespace Doji.AI.ModelHub.Editor
         /// <summary>
         /// Whether every runtime model of an import record is on disk.
         /// </summary>
-        internal static bool HasRuntimeModels(IEnumerable<ImportedRuntimeFileMetadata> runtimeFiles)
+        /// <summary>
+        /// Whether every runtime model file exists. A selection without <c>.onnx</c> or <c>.sentis</c> files, such as
+        /// a selection of GGUF files only, has no runtime model files: it is ready with its data files alone.
+        /// </summary>
+        internal static bool HasRuntimeModels(IEnumerable<ImportedRuntimeFileMetadata> runtimeFiles, bool selectsModelFiles)
         {
             var files = (runtimeFiles ?? Array.Empty<ImportedRuntimeFileMetadata>()).ToArray();
-            return files.Length > 0 && files.All(file => !string.IsNullOrWhiteSpace(file?.FilePath) && File.Exists(file.FilePath));
+            return (files.Length > 0 || !selectsModelFiles) &&
+                   files.All(file => !string.IsNullOrWhiteSpace(file?.FilePath) && File.Exists(file.FilePath));
         }
 
         /// <summary>

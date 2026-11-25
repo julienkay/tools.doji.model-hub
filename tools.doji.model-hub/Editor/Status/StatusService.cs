@@ -345,7 +345,7 @@ namespace Doji.AI.ModelHub.Editor
             }
 
             var runtimeFiles = sharedMetadata.RuntimeFiles ?? Array.Empty<ImportedRuntimeFileMetadata>();
-            if (runtimeFiles.Length == 0)
+            if (runtimeFiles.Length == 0 && selectedModelRepoPaths.Any())
             {
                 return Pending(Missing(
                     dependency,
@@ -494,12 +494,7 @@ namespace Doji.AI.ModelHub.Editor
             }
 
             var runtimeFiles = sharedMetadata.RuntimeFiles ?? Array.Empty<ImportedRuntimeFileMetadata>();
-            if (runtimeFiles.Length == 0)
-            {
-                return false;
-            }
-
-            if (!ProjectImportService.HasRuntimeModels(runtimeFiles))
+            if (!ProjectImportService.HasRuntimeModels(runtimeFiles, selectedModelRepoPaths.Any()))
             {
                 return false;
             }

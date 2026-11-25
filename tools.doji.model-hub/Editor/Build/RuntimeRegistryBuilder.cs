@@ -74,7 +74,8 @@ namespace Doji.AI.ModelHub.Editor
 
                     var label = $"{dependency.Repository} ({dependency.PackageDisplayName ?? dependency.PackageId})";
                     var runtimeFiles = status.Shared?.RuntimeFiles ?? Array.Empty<ImportedRuntimeFileMetadata>();
-                    if (status.State != DependencyState.Ready || runtimeFiles.Length == 0)
+                    // A ready selection of GGUF files only has no runtime model files, only data files.
+                    if (status.State != DependencyState.Ready)
                     {
                         if (!forEditor)
                         {

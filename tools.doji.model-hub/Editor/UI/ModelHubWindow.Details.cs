@@ -549,6 +549,10 @@ namespace Doji.AI.ModelHub.Editor
                         _ => ModelFiles.GetLabel(format)
                     }));
             }
+            else if (selectedModelFiles.Any(ModelFiles.IsGguf))
+            {
+                card.Add(UiKit.KeyValue("Format", "GGUF, used as downloaded", "The package reads GGUF files of llama.cpp itself."));
+            }
 
             card.Add(UiKit.KeyValue(
                 "In this project",

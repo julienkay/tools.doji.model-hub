@@ -60,9 +60,29 @@ namespace Doji.AI.ModelHub
                 : ModelFileFormat.None;
         }
 
+        /// <summary>
+        /// Whether AI Model Hub loads or converts this file as a model: an ONNX or a Sentis file.
+        /// </summary>
         public static bool IsModelFile(string repoPath)
         {
             return GetFormat(repoPath) != ModelFileFormat.None;
+        }
+
+        /// <summary>
+        /// Whether this file is a GGUF file of llama.cpp. AI Model Hub delivers it as downloaded, like a data file, and
+        /// the package that selects it reads it from its local path.
+        /// </summary>
+        public static bool IsGguf(string repoPath)
+        {
+            return string.Equals(Path.GetExtension(repoPath ?? string.Empty), ".gguf", StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// Whether selecting this file selects a model: an ONNX, Sentis or GGUF file. A selection needs at least one.
+        /// </summary>
+        public static bool SelectsModel(string repoPath)
+        {
+            return IsModelFile(repoPath) || IsGguf(repoPath);
         }
 
         /// <summary>

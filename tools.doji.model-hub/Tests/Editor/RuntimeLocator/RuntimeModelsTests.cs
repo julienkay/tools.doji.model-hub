@@ -552,6 +552,46 @@ namespace Doji.AI.ModelHub.Editor.Tests
         }
 
         /// <summary>
+        /// Verifies the path of a data file: the Editor cache, StreamingAssets, and a download at the pinned commit.
+        /// </summary>
+        [Test]
+        public async Task GetFilePathAsync_ReturnsEditorBundledAndDownloadedPaths()
+        {
+            var cached = Path.Combine(_rootDirectory, "model-q8_0.gguf");
+            File.WriteAllText(cached, "GGUF");
+            UseRegistry(WithData(Model("bundle"), new RuntimeDataFile { repoPath = "model-q8_0.gguf", localPath = cached }));
+            Assert.That(await Hub.GetFilePathAsync(Repo, "model-q8_0.gguf"), Is.EqualTo(cached));
+            Assert.That(Hub.GetFilePath(Repo, "model-q8_0.gguf"), Is.EqualTo(cached));
+            Assert.That(Hub.FromPretrained(Repo).GetFilePath("model-q8_0.gguf"), Is.EqualTo(cached));
+
+            var relativePath = Hub.GetRuntimeDataRelativePath(Repo, "model-f32.gguf");
+            var bundledPath = Hub.GetRuntimeAbsolutePath(relativePath);
+            Directory.CreateDirectory(Path.GetDirectoryName(bundledPath));
+            File.WriteAllText(bundledPath, "GGUF");
+            try
+            {
+                UseRegistry(WithData(Model("bundle"), new RuntimeDataFile { repoPath = "model-f32.gguf", relativePath = relativePath }));
+                Assert.That(await Hub.GetFilePathAsync(Repo, "model-f32.gguf"), Is.EqualTo(bundledPath));
+            }
+            finally
+            {
+                File.Delete(bundledPath);
+            }
+
+            UseRegistry(WithData(Model("download"), new RuntimeDataFile
+            {
+                repoPath = "model-bf16.gguf",
+                source = new RuntimeSourceFile { repoPath = "model-bf16.gguf", etag = "etag-gguf", size = 4 }
+            }));
+            Assert.Throws<InvalidOperationException>(() => Hub.GetFilePath(Repo, "model-bf16.gguf"), "Not downloaded yet.");
+            var downloaded = await Hub.GetFilePathAsync(Repo, "model-bf16.gguf");
+            Assert.That(File.Exists(downloaded), Is.True);
+            Assert.That(await Hub.FromPretrained(Repo).GetFilePathAsync("model-bf16.gguf"), Is.EqualTo(downloaded));
+            Assert.That(_downloadCount, Is.EqualTo(1));
+            Assert.That(Hub.GetFilePath(Repo, "model-bf16.gguf"), Is.EqualTo(downloaded), "Once downloaded, the path comes without waiting.");
+        }
+
+        /// <summary>
         /// Verifies a loading screen also fetches the data files of a downloaded model.
         /// </summary>
         [Test]

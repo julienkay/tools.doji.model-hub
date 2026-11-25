@@ -31,6 +31,22 @@ namespace Doji.AI.ModelHub.Editor.Tests
         }
 
         /// <summary>
+        /// Verifies a GGUF file selects a model but is not a model AI Model Hub loads or converts.
+        /// </summary>
+        [TestCase("model-q8_0.gguf", true, true, false)]
+        [TestCase("sub/MODEL.GGUF", true, true, false)]
+        [TestCase("onnx/model.onnx", false, true, true)]
+        [TestCase("sentis/model.sentis", false, true, true)]
+        [TestCase("tokenizer.json", false, false, false)]
+        [TestCase(null, false, false, false)]
+        public void SelectsModel_CoversGgufFiles(string repoPath, bool gguf, bool selectsModel, bool modelFile)
+        {
+            Assert.That(ModelFiles.IsGguf(repoPath), Is.EqualTo(gguf));
+            Assert.That(ModelFiles.SelectsModel(repoPath), Is.EqualTo(selectsModel));
+            Assert.That(ModelFiles.IsModelFile(repoPath), Is.EqualTo(modelFile));
+        }
+
+        /// <summary>
         /// Verifies external weights next to an ONNX file are its companions, and files of other models are not.
         /// </summary>
         [Test]
@@ -126,6 +142,20 @@ namespace Doji.AI.ModelHub.Editor.Tests
         {
             Assert.That(CreateDependency("config.json").GetSelectionProblem(MidasFiles), Does.Contain("does not select any model file"));
             Assert.That(CreateDependency().GetSelectionProblem(new[] { "README.md" }), Does.Contain("does not select any model file"));
+        }
+
+        /// <summary>
+        /// Verifies a selection of GGUF files is a valid selection, and that GGUF files are not runtime model files.
+        /// </summary>
+        [Test]
+        public void GetSelectionProblem_AcceptsGgufFiles()
+        {
+            var files = new[] { "README.md", "model-f32.gguf", "model-q8_0.gguf" };
+            var dependency = CreateDependency("model-q8_0.gguf");
+
+            Assert.That(dependency.GetSelectionProblem(files), Is.Null);
+            Assert.That(CreateDependency().GetSelectionProblem(files), Is.Null);
+            Assert.That(dependency.GetSelectedModelRepoPaths(files), Is.Empty);
         }
 
         /// <summary>

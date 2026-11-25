@@ -207,7 +207,7 @@ namespace Doji.AI.ModelHub.Editor
 
             return _filter switch
             {
-                Filter.Models => ModelFiles.IsModelFile(file.RepoPath),
+                Filter.Models => ModelFiles.SelectsModel(file.RepoPath),
                 Filter.Selected => _selection.ContainsKey(file.RepoPath),
                 _ => true
             };
@@ -245,7 +245,7 @@ namespace Doji.AI.ModelHub.Editor
             }
 
             TextField label = null;
-            if (_allowOptional && ModelFiles.IsModelFile(path))
+            if (_allowOptional && ModelFiles.SelectsModel(path))
             {
                 label = new TextField { value = _labels.TryGetValue(path, out var text) ? text : string.Empty };
                 label.textEdition.placeholder = "Label";

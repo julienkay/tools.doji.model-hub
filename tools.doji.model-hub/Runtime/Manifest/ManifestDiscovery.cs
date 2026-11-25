@@ -165,8 +165,8 @@ namespace Doji.AI.ModelHub
         /// Whether the manifest declares optional model files but none are currently enabled for this owner.
         /// </summary>
         public bool RequiresOptionalModelSelection => IsEnabled && !SelectsWholeRepository &&
-            !SelectedFiles.Any(ModelFiles.IsModelFile) &&
-            _fileEntries.Any(file => file.Optional && ModelFiles.IsModelFile(file.Path));
+            !SelectedFiles.Any(ModelFiles.SelectsModel) &&
+            _fileEntries.Any(file => file.Optional && ModelFiles.SelectsModel(file.Path));
 
         internal IReadOnlyList<string> GetOptionalRepoPaths()
         {
@@ -254,9 +254,9 @@ namespace Doji.AI.ModelHub
                 return $"Model `{Repository}` has both ONNX and Sentis files. List the files you use in the manifest.";
             }
 
-            return selected.Any(ModelFiles.IsModelFile)
+            return selected.Any(ModelFiles.SelectsModel)
                 ? null
-                : $"Model `{ModelId}` does not select any model file. Select at least one `.onnx` or `.sentis` file.";
+                : $"Model `{ModelId}` does not select any model file. Select at least one `.onnx`, `.sentis` or `.gguf` file.";
         }
 
         internal bool RequiresRepoPath(

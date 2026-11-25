@@ -218,6 +218,14 @@ byte[] bytes = await Hub.ReadFileAsync("onnx-community/tiny-clip-test-ONNX", "to
 
 `PretrainedRepository` has the same `ReadTextAsync` and `ReadFileAsync`, and `HasFile` to check whether the project includes a path. The file must be listed in the manifest's `files`, or come with a whole-repository dependency. Like models, `ReadText` and `ReadFile` do not wait, and work where `Hub.LoadModel` works.
 
+A package that reads a large file itself, such as a GGUF file of llama.cpp, asks for its path instead of its bytes:
+
+```csharp
+string path = await Hub.GetFilePathAsync("ggml-org/Qwen3.5-0.8B-GGUF", "Qwen3.5-0.8B-Q8_0.gguf");
+```
+
+The path is the cache file in the Editor, the downloaded file, or the bundled file. On Android, a bundled file is copied once out of the APK. On the Web, a bundled file is not a file, so `GetFilePathAsync` throws there. `GetFilePath` does not wait. A manifest entry may select only `.gguf` files: they count as model files for the selection, and AI Model Hub delivers them as downloaded.
+
 ### List a package's models
 
 `Hub.GetModelFilesAsync(packageId)` lists the model files of one package that the project includes, for example for a model picker. Each `HubModelFile` has `RepoId`, `RepoPath`, `DisplayName` (the manifest `label`, else the path), and `ToReference()`. Optional files the project did not turn on are not listed.

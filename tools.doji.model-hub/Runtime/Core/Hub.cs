@@ -148,6 +148,47 @@ namespace Doji.AI.ModelHub
         }
 
         /// <summary>
+        /// Returns the local path of a file of a model that is not a model itself, downloading it first when needed, for
+        /// a large file the package reads itself, such as a GGUF file of llama.cpp. A bundled file on Android is copied
+        /// once out of the APK. Not on the Web, where a bundled file is not a file.
+        /// </summary>
+        public static Task<string> GetFilePathAsync(
+            string repoId,
+            string repoPath,
+            IProgress<DownloadProgress> progress = null,
+            CancellationToken cancellationToken = default)
+        {
+            return GetFilePathAsync(null, repoId, repoPath, progress, cancellationToken);
+        }
+
+        public static async Task<string> GetFilePathAsync(
+            string packageId,
+            string repoId,
+            string repoPath,
+            IProgress<DownloadProgress> progress = null,
+            CancellationToken cancellationToken = default)
+        {
+            var catalog = await RuntimeModels.GetCatalogAsync();
+            var (_, model, file) = await RuntimeModels.FindDataFileAsync(catalog, packageId, repoId, repoPath);
+            return await RuntimeModels.GetDataPathAsync(model, file, progress, cancellationToken);
+        }
+
+        /// <summary>
+        /// Returns the local path of a file of a model without waiting, where <see cref="ReadFile(string,string)"/> can
+        /// read it.
+        /// </summary>
+        public static string GetFilePath(string repoId, string repoPath)
+        {
+            return GetFilePath(null, repoId, repoPath);
+        }
+
+        public static string GetFilePath(string packageId, string repoId, string repoPath)
+        {
+            var (_, model, file) = RuntimeModels.FindDataFile(RuntimeModels.GetCatalog(), packageId, repoId, repoPath);
+            return RuntimeModels.GetDataPath(model, file);
+        }
+
+        /// <summary>
         /// UTF-8, without a byte order mark, like <c>File.ReadAllText</c>.
         /// </summary>
         internal static string DecodeText(byte[] bytes)

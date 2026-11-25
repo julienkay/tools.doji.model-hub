@@ -94,6 +94,27 @@ namespace Doji.AI.ModelHub
             return Hub.DecodeText(ReadFile(repoPath));
         }
 
+        /// <summary>
+        /// Returns the local path of one of <see cref="DataFiles"/>, downloading it first when needed, for a file the
+        /// package reads itself, such as a GGUF file. A bundled file on Android is copied once out of the APK. Not on the
+        /// Web, where a bundled file is not a file: use <see cref="ReadFileAsync"/> there.
+        /// </summary>
+        public Task<string> GetFilePathAsync(
+            string repoPath,
+            IProgress<DownloadProgress> progress = null,
+            CancellationToken cancellationToken = default)
+        {
+            return RuntimeModels.GetDataPathAsync(_model, GetDataFile(repoPath), progress, cancellationToken);
+        }
+
+        /// <summary>
+        /// Returns the local path of one of <see cref="DataFiles"/> without waiting, where <see cref="ReadFile"/> can.
+        /// </summary>
+        public string GetFilePath(string repoPath)
+        {
+            return RuntimeModels.GetDataPath(_model, GetDataFile(repoPath));
+        }
+
         public Task<Model> LoadModelAsync(
             string repoPath,
             IProgress<DownloadProgress> progress = null,

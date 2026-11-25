@@ -129,13 +129,14 @@ namespace Doji.AI.ModelHub.Editor
         }
 
         /// <summary>
-        /// The model files of a cached revision, for adding the model to a manifest: every cached <c>.onnx</c> and
-        /// <c>.sentis</c> file. ONNX external weights are selected with their <c>.onnx</c> file, so they are not listed.
+        /// The model files of a cached revision, for adding the model to a manifest: every cached <c>.onnx</c>,
+        /// <c>.sentis</c> and <c>.gguf</c> file. ONNX external weights are selected with their <c>.onnx</c> file, so they
+        /// are not listed.
         /// </summary>
         public static IReadOnlyList<string> GetCachedModelFiles(IEnumerable<string> snapshotFiles)
         {
             return (snapshotFiles ?? Array.Empty<string>())
-                .Where(ModelFiles.IsModelFile)
+                .Where(ModelFiles.SelectsModel)
                 .Distinct(StringComparer.Ordinal)
                 .OrderBy(path => path, StringComparer.Ordinal)
                 .ToArray();

@@ -299,6 +299,60 @@ namespace Doji.AI.ModelHub
         }
 
         /// <summary>
+        /// Returns the path of one data file on this device, downloading it first when needed. A bundled file on
+        /// Android is copied once out of the APK, as a bundled model is. Not on the Web, where a bundled file is not a
+        /// file. For large files a package reads itself, such as GGUF files.
+        /// </summary>
+        public static async Task<string> GetDataPathAsync(
+            RuntimeModelEntry model,
+            RuntimeDataFile file,
+            IProgress<DownloadProgress> progress,
+            CancellationToken cancellationToken)
+        {
+            if (TryGetDataPathWithoutWaiting(model, file, out var localPath))
+            {
+                return localPath;
+            }
+
+            if (model.Delivery == ModelDelivery.Bundle)
+            {
+                if (Application.platform == RuntimePlatform.WebGLPlayer)
+                {
+                    throw new NotSupportedException($"AI Model Hub file '{model.repoId}:{file.repoPath}' is not a file on the Web. Use Hub.ReadFileAsync.");
+                }
+
+                var copied = GetBundledCopyPath(file.relativePath);
+                return File.Exists(copied) ? copied : await CopyBundledFileAsync(file.relativePath, progress, cancellationToken);
+            }
+
+            return await EnsureDataDownloadedAsync(model, file, progress, cancellationToken);
+        }
+
+        /// <summary>
+        /// Returns the path of one data file without waiting, where <see cref="LoadData"/> can read it.
+        /// </summary>
+        public static string GetDataPath(RuntimeModelEntry model, RuntimeDataFile file)
+        {
+            if (TryGetDataPathWithoutWaiting(model, file, out var localPath))
+            {
+                return localPath;
+            }
+
+            if (model.Delivery == ModelDelivery.Bundle)
+            {
+                var copied = GetBundledCopyPath(file.relativePath);
+                if (File.Exists(copied))
+                {
+                    return copied;
+                }
+            }
+
+            throw new InvalidOperationException(model.Delivery == ModelDelivery.Download
+                ? $"AI Model Hub file '{model.repoId}:{file.repoPath}' is downloaded on first use. Use Hub.GetFilePathAsync, or Hub.EnsureAvailableAsync on a loading screen."
+                : $"AI Model Hub file '{model.repoId}:{file.repoPath}' is inside the build package on this platform. Use Hub.GetFilePathAsync.");
+        }
+
+        /// <summary>
         /// Returns the path of a data file that is already a file on this device.
         /// </summary>
         internal static bool TryGetDataPathWithoutWaiting(RuntimeModelEntry model, RuntimeDataFile file, out string path)
@@ -582,9 +636,14 @@ namespace Doji.AI.ModelHub
         /// Android keeps StreamingAssets inside the APK. Each bundled model is copied once to persistentDataPath and
         /// loaded from there, so it is never held in memory twice.
         /// </summary>
-        private static async Task<string> CopyBundledModelAsync(RuntimeModelFile file, IProgress<DownloadProgress> progress, CancellationToken cancellationToken)
+        private static Task<string> CopyBundledModelAsync(RuntimeModelFile file, IProgress<DownloadProgress> progress, CancellationToken cancellationToken)
         {
-            var target = GetBundledCopyPath(file);
+            return CopyBundledFileAsync(file.relativePath, progress, cancellationToken);
+        }
+
+        private static async Task<string> CopyBundledFileAsync(string relativePath, IProgress<DownloadProgress> progress, CancellationToken cancellationToken)
+        {
+            var target = GetBundledCopyPath(relativePath);
             if (File.Exists(target))
             {
                 return target;
@@ -592,7 +651,7 @@ namespace Doji.AI.ModelHub
 
             Directory.CreateDirectory(Path.GetDirectoryName(target) ?? string.Empty);
             var temporary = target + ".incomplete";
-            using (var request = new UnityWebRequest(Hub.GetRuntimeUrl(file.relativePath), UnityWebRequest.kHttpVerbGET))
+            using (var request = new UnityWebRequest(Hub.GetRuntimeUrl(relativePath), UnityWebRequest.kHttpVerbGET))
             {
                 request.downloadHandler = new DownloadHandlerFile(temporary) { removeFileOnAbort = true };
                 await SendAsync(request, progress, cancellationToken);
@@ -609,8 +668,13 @@ namespace Doji.AI.ModelHub
 
         private static string GetBundledCopyPath(RuntimeModelFile file)
         {
+            return GetBundledCopyPath(file.relativePath);
+        }
+
+        private static string GetBundledCopyPath(string relativePath)
+        {
             var version = string.IsNullOrWhiteSpace(Application.version) ? "0" : Application.version;
-            return Path.Combine(GetBundledCopiesRoot(), version, file.relativePath.Replace('/', Path.DirectorySeparatorChar));
+            return Path.Combine(GetBundledCopiesRoot(), version, relativePath.Replace('/', Path.DirectorySeparatorChar));
         }
 
         /// <summary>

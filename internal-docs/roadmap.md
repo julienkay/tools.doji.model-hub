@@ -26,6 +26,8 @@ entry when it ships or is rejected.
 - **Offline and portable cache.** Reuse and move the shared cache without
   network access.
 - **Remote browsing.** Browse HuggingFace repositories in Model Hub.
+- **Models from code.** One prompt that adds a model the code asks for, no separate "enabled" state.
+  See [models-from-code.md](models-from-code.md).
 - **`from_pretrained` helpers.** Selected configs and tokenizer files are
   readable with `Hub.ReadTextAsync`. Extend the wrapper further only when a
   concrete runtime need appears.

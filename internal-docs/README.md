@@ -17,5 +17,6 @@ exception is the roadmap, which lists features the package does not have yet.
 | [command-line-automation.md](command-line-automation.md) | Unity CLI commands, the automation layer, sync plan and run record |
 | [visual-scenario-sandbox.md](visual-scenario-sandbox.md) | Scenario fixtures for checking Model Hub UI states |
 | [testing.md](testing.md) | Map from behavior contracts to test fixtures |
+| [models-from-code.md](models-from-code.md) | Proposal: loads of models the project does not use yet, removing "enabled" |
 | [roadmap.md](roadmap.md) | Missing features and open questions |
 | [references/](../references) | Local `huggingface_hub` reference checkout (gitignored) |

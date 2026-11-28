@@ -231,9 +231,13 @@ namespace Doji.AI.ModelHub
         /// <summary>
         /// Opens a model in <c>from_pretrained(...)</c> style. On Android and the Web use <see cref="FromPretrainedAsync(string)"/>.
         /// </summary>
+        /// <param name="repoId">A Hugging Face repository id that a manifest lists, or the path of a folder on this
+        /// device. Like <c>from_pretrained(path)</c> in transformers, an existing folder wins: its <c>.sentis</c>
+        /// files load as models, and its other files read as data files. AI Model Hub does not convert ONNX files of a
+        /// folder.</param>
         public static PretrainedRepository FromPretrained(string repoId)
         {
-            return FromPretrained(null, repoId);
+            return PretrainedRepository.TryOpenFolder(repoId, out var folder) ? folder : FromPretrained(null, repoId);
         }
 
         public static PretrainedRepository FromPretrained(string packageId, string repoId)
@@ -242,9 +246,12 @@ namespace Doji.AI.ModelHub
             return new PretrainedRepository(package, model);
         }
 
+        /// <inheritdoc cref="FromPretrained(string)"/>
         public static Task<PretrainedRepository> FromPretrainedAsync(string repoId)
         {
-            return FromPretrainedAsync(null, repoId);
+            return PretrainedRepository.TryOpenFolder(repoId, out var folder)
+                ? Task.FromResult(folder)
+                : FromPretrainedAsync(null, repoId);
         }
 
         public static async Task<PretrainedRepository> FromPretrainedAsync(string packageId, string repoId)

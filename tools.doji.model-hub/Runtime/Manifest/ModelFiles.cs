@@ -78,11 +78,20 @@ namespace Doji.AI.ModelHub
         }
 
         /// <summary>
-        /// Whether selecting this file selects a model: an ONNX, Sentis or GGUF file. A selection needs at least one.
+        /// Whether the file is a safetensors weights file, which packages read themselves, like a GGUF file.
+        /// </summary>
+        public static bool IsSafetensors(string repoPath)
+        {
+            return string.Equals(Path.GetExtension(repoPath ?? string.Empty), ".safetensors", StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// Whether selecting this file selects a model: an ONNX, Sentis, GGUF or safetensors file. A selection needs at
+        /// least one.
         /// </summary>
         public static bool SelectsModel(string repoPath)
         {
-            return IsModelFile(repoPath) || IsGguf(repoPath);
+            return IsModelFile(repoPath) || IsGguf(repoPath) || IsSafetensors(repoPath);
         }
 
         /// <summary>

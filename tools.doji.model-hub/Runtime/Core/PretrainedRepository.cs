@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -20,6 +21,41 @@ namespace Doji.AI.ModelHub
             _model = model ?? throw new ArgumentNullException(nameof(model));
             PackageId = package?.packageId;
             PackageVersion = package?.packageVersion;
+        }
+
+        /// <summary>
+        /// Opens the folder at <paramref name="path"/> when it exists: each <c>.sentis</c> file is a model file, and
+        /// every other file is a data file, at its path relative to the folder. ONNX files are left out, because a
+        /// folder has no conversion.
+        /// </summary>
+        internal static bool TryOpenFolder(string path, out PretrainedRepository repository)
+        {
+            repository = null;
+            if (string.IsNullOrWhiteSpace(path) || !Directory.Exists(path))
+            {
+                return false;
+            }
+
+            var root = Path.GetFullPath(path);
+            var files = Directory.GetFiles(root, "*", SearchOption.AllDirectories)
+                .Select(file => (FullPath: file, RepoPath: Path.GetRelativePath(root, file).Replace(Path.DirectorySeparatorChar, '/')))
+                .Where(file => !file.RepoPath.StartsWith(".", StringComparison.Ordinal) && !file.RepoPath.Contains("/."))
+                .OrderBy(file => file.RepoPath, StringComparer.Ordinal)
+                .ToArray();
+            var model = new RuntimeModelEntry
+            {
+                repoId = root.Replace(Path.DirectorySeparatorChar, '/'),
+                files = files
+                    .Where(file => ModelFiles.GetFormat(file.RepoPath) == ModelFileFormat.Sentis)
+                    .Select(file => new RuntimeModelFile { repoPath = file.RepoPath, format = "sentis", localPath = file.FullPath })
+                    .ToArray(),
+                dataFiles = files
+                    .Where(file => ModelFiles.GetFormat(file.RepoPath) == ModelFileFormat.None)
+                    .Select(file => new RuntimeDataFile { repoPath = file.RepoPath, localPath = file.FullPath })
+                    .ToArray()
+            };
+            repository = new PretrainedRepository(null, model);
+            return true;
         }
 
         /// <summary>

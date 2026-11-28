@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Added
 
+- `Hub.FromPretrained` and `Hub.FromPretrainedAsync` take the path of a folder on this device, like `from_pretrained(path)` in transformers. Its `.sentis` files load as models and its other files read as data files. No manifest lists the folder.
+- A `.safetensors` file counts as a model file for a selection, like a `.gguf` file, so an entry can select only safetensors files. `ModelFiles.IsSafetensors` is new.
 - GGUF files of llama.cpp: a manifest entry can select `.gguf` files, alone or with other files. Before, a selection without an `.onnx` or `.sentis` file was invalid. AI Model Hub downloads and bundles a `.gguf` file as it is, like a config file, and the Files tab lists it with the model files, as an optional file with a label too. `Hub.GetFilePathAsync`, `Hub.GetFilePath`, `PretrainedRepository.GetFilePathAsync` and `GetFilePath` return the local path of a selected file that is not a model, for packages that read the file themselves. On Android, a bundled file is copied once out of the APK. On the Web, a bundled file has no path. `ModelFiles.IsGguf` and `ModelFiles.SelectsModel` are new.
 - `-executeMethod Doji.AI.ModelHub.Editor.ModelHubBatch.Add -modelHubRepo <id>` and `ModelHubBatch.Remove` add or remove an optional model in batch mode, like `model_hub_add` and `model_hub_remove`. `-modelHubPath <file>` changes one optional file. They exit with `0`, or `2` for an invalid argument, and can run with `-quit`.
 - `-executeMethod Doji.AI.ModelHub.Editor.ModelHubBatch.Sync` and `ModelHubBatch.Status` run a sync or a status check in batch mode without `com.unity.pipeline`. They log the JSON result, write it to `-modelHubOutput <path>`, and exit with `0` (ready), `1` (a model failed or is not ready), or `2` (invalid argument). `-modelHubRepo <id>` limits them to one model. `Sync` refuses `-quit` with exit code `2`: with it, Unity waits without updating the Editor, and the sync hangs until Unity's timeout.
@@ -63,6 +65,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Fixed
 
+- A build bundled an optional file that the project used before and no longer uses, because the import record still listed it. Builds now take only the files the project uses.
 - A player build bundles the real files of a model. Before, when the Hugging Face cache stored a bundled file as a symbolic link, the build copied the link. On Windows without the symbolic link privilege, the build then failed with `A required privilege is not held by the client`. This affected `.sentis` files from the Hub, and configs, tokenizers and other data files.
 - A manifest edit that does not change a model no longer makes the manifest's models stale. Examples are other line endings from git (`core.autocrlf`), a byte order mark, formatting, or a change to another model. AI Model Hub compares only the model's repository, revision, selected files, and conversion settings.
 

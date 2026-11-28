@@ -47,6 +47,19 @@ namespace Doji.AI.ModelHub.Editor.Tests
         }
 
         /// <summary>
+        /// Verifies a safetensors file selects a model, like a GGUF file, and is not a model AI Model Hub converts.
+        /// </summary>
+        [TestCase("vae/ae.safetensors", true)]
+        [TestCase("model.SAFETENSORS", true)]
+        [TestCase("model.safetensors.index.json", false)]
+        public void SelectsModel_CoversSafetensorsFiles(string repoPath, bool safetensors)
+        {
+            Assert.That(ModelFiles.IsSafetensors(repoPath), Is.EqualTo(safetensors));
+            Assert.That(ModelFiles.SelectsModel(repoPath), Is.EqualTo(safetensors));
+            Assert.That(ModelFiles.IsModelFile(repoPath), Is.False);
+        }
+
+        /// <summary>
         /// Verifies external weights next to an ONNX file are its companions, and files of other models are not.
         /// </summary>
         [Test]

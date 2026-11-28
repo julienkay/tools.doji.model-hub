@@ -96,7 +96,7 @@ AI Model Hub normalizes selected paths before storing them:
 - removes duplicates
 - sorts paths with ordinal comparison
 
-Selected files that are not model files, such as `config.json` or tokenizer files, are downloaded into the cache with the model files. Builds bundle or download them like the model, and package code reads them with `Hub.ReadTextAsync` or `Hub.ReadFileAsync`. A `.gguf` file counts as a model file for the selection, so an entry can select only GGUF files. AI Model Hub delivers it as downloaded, and the package reads it from the path that `Hub.GetFilePathAsync` returns.
+Selected files that are not model files, such as `config.json` or tokenizer files, are downloaded into the cache with the model files. Builds bundle or download them like the model, and package code reads them with `Hub.ReadTextAsync` or `Hub.ReadFileAsync`. A `.gguf` or `.safetensors` file counts as a model file for the selection, so an entry can select only such files. AI Model Hub delivers it as downloaded, and the package reads it from the path that `Hub.GetFilePathAsync` returns.
 
 ## Model files
 

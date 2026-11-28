@@ -507,6 +507,32 @@ namespace Doji.AI.ModelHub.Editor.Tests
         }
 
         /// <summary>
+        /// Verifies a folder on this device opens like a repository: its Sentis files load as models, its other files
+        /// read as data files, and its ONNX files and hidden files are left out. No manifest lists the folder.
+        /// </summary>
+        [Test]
+        public void FromPretrained_OpensALocalFolder()
+        {
+            var folder = Path.Combine(_rootDirectory, "local-model");
+            Directory.CreateDirectory(Path.Combine(folder, "vae"));
+            Directory.CreateDirectory(Path.Combine(folder, ".cache"));
+            File.Copy(_sentisPath, Path.Combine(folder, "model.sentis"));
+            File.WriteAllText(Path.Combine(folder, "config.json"), "{\"a\":1}");
+            File.WriteAllText(Path.Combine(folder, "vae", "ae.safetensors"), "weights");
+            File.WriteAllText(Path.Combine(folder, "vae", "model.onnx"), "onnx");
+            File.WriteAllText(Path.Combine(folder, ".cache", "lock"), "");
+
+            var repository = Hub.FromPretrained(folder);
+
+            Assert.That(repository.Files, Is.EqualTo(new[] { "model.sentis" }));
+            Assert.That(repository.DataFiles, Is.EqualTo(new[] { "config.json", "vae/ae.safetensors" }));
+            Assert.That(repository.ReadText("config.json"), Is.EqualTo("{\"a\":1}"));
+            Assert.That(repository.GetFilePath("vae/ae.safetensors"), Is.EqualTo(Path.Combine(Path.GetFullPath(folder), "vae", "ae.safetensors")));
+            Assert.That(repository.LoadModel("model.sentis"), Is.Not.Null);
+            Assert.That(repository.PackageId, Is.Null);
+        }
+
+        /// <summary>
         /// Verifies data files read from the Editor cache, from StreamingAssets, and from a download at the pinned
         /// commit, and that unknown files are explained.
         /// </summary>

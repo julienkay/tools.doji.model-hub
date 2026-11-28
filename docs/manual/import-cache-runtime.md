@@ -207,6 +207,12 @@ Model model = await repo.LoadModelAsync("onnx/model.onnx");
 
 `repo.Files` lists the model files the project uses, `repo.DataFiles` the other files, and `repo.Commit` is the commit the build uses.
 
+`Hub.FromPretrained` also takes the path of a folder on this device, like `from_pretrained(path)` in transformers. An existing folder wins over a model id. Its `.sentis` files load as models, and its other files read as data files, at their paths relative to the folder. AI Model Hub does not convert ONNX files of a folder, and no manifest needs to list it:
+
+```csharp
+PretrainedRepository local = Hub.FromPretrained("D:/models/my-model");
+```
+
 ### Read configs and other files
 
 Read a selected file that is not a model, such as `config.json` or a tokenizer file, by the model id and its path in the manifest:
@@ -224,7 +230,7 @@ A package that reads a large file itself, such as a GGUF file of llama.cpp, asks
 string path = await Hub.GetFilePathAsync("ggml-org/Qwen3.5-0.8B-GGUF", "Qwen3.5-0.8B-Q8_0.gguf");
 ```
 
-The path is the cache file in the Editor, the downloaded file, or the bundled file. On Android, a bundled file is copied once out of the APK. On the Web, a bundled file is not a file, so `GetFilePathAsync` throws there. `GetFilePath` does not wait. A manifest entry may select only `.gguf` files: they count as model files for the selection, and AI Model Hub delivers them as downloaded.
+The path is the cache file in the Editor, the downloaded file, or the bundled file. On Android, a bundled file is copied once out of the APK. On the Web, a bundled file is not a file, so `GetFilePathAsync` throws there. `GetFilePath` does not wait. A manifest entry may select only `.gguf` or `.safetensors` files: they count as model files for the selection, and AI Model Hub delivers them as downloaded.
 
 ### List a package's models
 

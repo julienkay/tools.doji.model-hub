@@ -77,8 +77,8 @@ Model Cache details: header with `Show in Project` and `Add to Project…` (`Add
 
 Details pane:
 
-- header: model name, repository id (selectable text), revision tag (resolved commit in tooltip), status pill, and the links row `Model card | Files | License` (`ModelLinks.Build`, drawn by `UiKit.Links`)
-- actions: primary action from `ModelStatus`, `Show Manifest`, and a `⋮` menu (open on Hugging Face, copy id, Pull into Project or Remove Pulled Copies, Remove from Project, Remove from Cache)
+- header: model name, repository id (selectable text), status pill, and the links row `Model card | Files | License` (`ModelLinks.Build`, drawn by `UiKit.Links`)
+- actions: primary action from `ModelStatus`, `Show Manifest`, and a `⋮` menu (Check for Updates… when an owner pins a commit, open on Hugging Face, copy id, Pull into Project or Remove Pulled Copies, Remove from Project, Remove from Cache)
 - Details card: `Format` from `ModelFiles.Describe` of the selected model files, and `In builds` (`BuildDeliveryField`): project default, bundle, or download, stored in `ProjectSettings` as a per-repository override. It invalidates `EditorRuntimeCatalog`
 - status callout: the status description; error diagnostics are added only for error states, because download/import/update diagnostics repeat the status
 - tabs: `Overview` (optional files, details, used by), `Files` (only when inventory is known), `Storage` (only when something is on disk); the strip is hidden when only Overview exists
@@ -187,6 +187,18 @@ Aggregate state precedence:
 3. `Ready` otherwise
 
 This keeps lower-level validation unchanged while giving the UI a Package-Manager-style inventory shape.
+
+## Revisions in the UI
+
+The window shows no revision or commit id: users see versions. The Details card, the header, the owner rows, the
+manifest Inspector (`ManifestEditorElement`) and `AddCachedModelPopup` do not show or edit a revision; the manifest
+keeps the one it has, and tools write it. Cache cards show `SnapshotCount` as versions in the cache.
+
+`ModelUpdate` backs **Check for Updates…**. It appears when an owner pins the model to a full commit
+(`DiscoveredModelDependency.DeclaredRevision`). It reads the commit of `main` (`HttpClient.ResolveCommitAsync`), and on
+**Update** writes it through the owner's `IManifestDocumentStore`: the Project Settings manifest, a
+`ProjectManifestAsset`, or the JSON manifest of an embedded or local package. Installed packages are read-only and
+keep their commit. Tests replace the stores with `ModelUpdate.StoreOverride`.
 
 ## Revision Conflict Policy
 

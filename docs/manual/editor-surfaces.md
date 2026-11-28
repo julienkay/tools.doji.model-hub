@@ -21,7 +21,7 @@ The narrow column on the left switches what the list shows, like the sidebar in 
 - **In Project**: the models this project's manifests list. The number is the model count.
 - **Model Cache**: the models downloaded on this machine, to add to this project. The number is the cached model count. See [Model Cache](#model-cache).
 
-In **In Project**, the list shows one row per Hugging Face model and revision. A model appears once, even when several packages or project manifests use it. Rows are grouped:
+In **In Project**, the list shows one row per Hugging Face model and version. A model appears once, even when several packages or project manifests use it. Rows are grouped:
 
 - **Manifest errors**: manifests that AI Model Hub could not read. Their models are skipped until the manifest is fixed.
 - **Needs action**: models to download, convert, update, or fix. Errors are listed first.
@@ -43,7 +43,7 @@ The details pane shows the status and the next action for the selected model.
 | Needs repair | The download cache on disk is damaged, for example a revision file that cannot be read. | **Repair** downloads the files again. The button shows the download size when it is known. |
 | Choose files | All model files of this dependency are optional, and the project uses none. | **Choose Files** points to the optional files list. |
 | Error | The setup failed, or the file selection is invalid, for example a dependency on all files of a model with both ONNX and Sentis files. The details explain why. | **Try Again** |
-| Conflict | Manifests request different revisions of the same model. | None. Change the manifests so they use one revision. |
+| Conflict | Manifests request different versions of the same model. | None. Change the manifests so they use one version. |
 
 Converting a large ONNX file takes CPU, memory, and time, so AI Model Hub converts only when you ask: with **Convert**, the setup prompt, **Apply & Convert** in the Files tab, or a build. Everything else it does by itself. When a model's files are downloaded and its converted models already exist, for example because another project on this machine converted them with the same settings, the model is ready without a prompt.
 
@@ -51,7 +51,7 @@ The toolbar button runs every pending model. It says **Download All** when a mod
 
 While a download or conversion runs, a bar under the toolbar shows the current model and progress. **Cancel** stops it. Files that finished downloading stay in the cache.
 
-Under the model name, the header shows the model id and the requested revision, then three links:
+Under the model name, the header shows the model id, then three links:
 
 - **Model card** opens the model page on Hugging Face.
 - **Files** opens the model's files at the resolved commit.
@@ -60,10 +60,11 @@ Under the model name, the header shows the model id and the requested revision, 
 More actions:
 
 - **Show Manifest** selects the manifest that declares the model. When several manifests use the model, a menu lists them.
-- The `⋮` menu next to it has **Open on Hugging Face**, **Copy Model ID**, **Pull into Project**, **Remove from Project**, and **Remove from Cache**.
+- The `⋮` menu next to it has **Check for Updates…**, **Open on Hugging Face**, **Copy Model ID**, **Pull into Project**, **Remove from Project**, and **Remove from Cache**.
+  - **Check for Updates…** appears when a manifest pins the model to one version. It asks Hugging Face for the newest version of the model's main branch. When there is one, **Update** writes it to every manifest this project can edit, then downloads and sets it up. An installed package keeps its version until you update the package in Package Manager.
   - **Pull into Project** copies the model's Sentis files into `Assets/StreamingAssets/model-hub/models/<owner>/<name>/`. Builds and Play mode then use the copies. When copies exist, the item is **Remove Pulled Copies**. See [Pull into project](import-cache-runtime.md#pull-into-project).
   - **Remove from Project** deletes this project's records and pulled copies. Downloaded files and converted models stay in the shared folders, so the model is ready again without a conversion.
-  - **Remove from Cache** deletes the downloaded files from the shared Hugging Face cache on this machine. Other Unity projects and Python tools that use this cache must download the model again. Files that another revision of the model still uses are kept.
+  - **Remove from Cache** deletes the downloaded files from the shared Hugging Face cache on this machine. Other Unity projects and Python tools that use this cache must download the model again. Files that another version of the model still uses are kept.
 - **+ Add Model** in the toolbar adds a Hugging Face model to the project manifest or to the manifest of a local package. See [Add a model](#add-a-model).
 
 ### Overview tab
@@ -72,13 +73,13 @@ The **Optional files** section appears when a manifest marks files as optional. 
 
 A file the project manifest lists is used for every package that declares it optional. Files that are off are not downloaded, converted, or counted in status.
 
-**Details** shows the model id, the revision and resolved commit, how many of the model's files are selected, the download size, and:
+**Details** shows the model id, how many of the model's files are selected, the download size, and:
 
 - **Format**: **Sentis, used as downloaded**, **ONNX, converted to Sentis**, or **ONNX and Sentis files**, from the selected model files.
 - **In this project**: how many Sentis models the project can load.
 - **In builds**: how builds deliver this model. **Project default** follows Project Settings. **Bundle in the build** adds the Sentis model to the build. **Download at runtime** makes players download it on first use, at the commit tested in this project. See [Builds](import-cache-runtime.md#builds).
 
-**Used by** lists every manifest that declares the model, with its scope (all files, or the number of required and optional files) and its revision. **Manifest** selects that manifest. When the model has a revision conflict, each row also says how to fix it for that kind of manifest.
+**Used by** lists every manifest that declares the model, with its scope (all files, or the number of required and optional files). **Manifest** selects that manifest. When the model has a version conflict, each row also says how to fix it for that kind of manifest.
 
 ### Files tab
 
@@ -117,19 +118,18 @@ The **Storage** tab shows disk usage in two places:
 
 The header shows the same **Model card**, **Files**, and **License** links as in **In Project**. The license comes from the model card's metadata. The details show the start of the model card (`README.md`) as plain text. **Show more** shows the whole card. AI Model Hub reads the card from the cache when it was downloaded, else from Hugging Face.
 
-![Add to Project popup with Add to set to This project, Revision set to main, and one cached model file.](../images/manual/model-hub-add-cached-model.png)
+![Add to Project popup with Add to set to This project and one cached model file.](../images/manual/model-hub-add-cached-model.png)
 
 **Add to Project…** opens a popup that lists the model in a manifest, without downloading it again:
 
 - **Add to**: **This project** writes the project manifest in `ProjectSettings/Packages/tools.doji.model-hub/model-hub-manifest.json`. A package in this project's `Packages` folder, for example a package in development, writes that package's `model-hub-manifest.json`.
-- **Revision**: the cached branches and tags. The manifest pins this revision.
-- **Files**: the cached `.onnx` and `.sentis` files of that revision. **Choose…** picks other files from the model's file list on Hugging Face; files that are not cached are downloaded.
+- **Files**: the cached `.onnx` and `.sentis` files of the cached `main` branch, or else of the first cached branch or tag. The manifest pins that version. **Choose…** picks other files from the model's file list on Hugging Face; files that are not cached are downloaded.
 
 After **Add to Project**, Model Hub switches to **In Project** and selects the model. A model whose files are all cached and whose converted models exist is ready at once; ONNX files that were never converted for these settings show **Needs conversion**.
 
 For a model this project uses already, **Show in Project** selects it in **In Project**, and **Add to Package…** lists it in a package in this project's `Packages` folder.
 
-**In the cache** shows the size, the revisions, and the cached model files, with **Show in Explorer** (or Finder), **Open Disk Usage**, and **Remove from Cache**.
+**In the cache** shows the size, the number of versions in the cache, and the cached model files, with **Show in Explorer** (or Finder), **Open Disk Usage**, and **Remove from Cache**.
 
 ### Model Cache Disk Usage
 
@@ -143,11 +143,11 @@ The map draws one tile per model, sized by disk usage. **Files** splits each mod
 - **Not used by this project** (gray): anything else in the cache, including datasets and spaces.
 - **Partial downloads** (yellow): files left by interrupted downloads. In the Models view they show as a strip at the bottom of the tile.
 
-Select a tile to see its size, partial downloads, and revisions. Actions:
+Select a tile to see its size, partial downloads, and the number of versions in the cache. Actions:
 
 - **Show in Model Hub** selects the model in **In Project**, for models this project uses. For other models, **Show in Model Cache** selects it in **Model Cache**, to add it to the project.
 - **Delete Partial Downloads** deletes the partial files only.
-- **Remove from Cache** deletes the model with all its revisions and partial downloads. Other Unity projects and Python tools that use the cache must download it again. Converted models stay usable.
+- **Remove from Cache** deletes the model with all its versions and partial downloads. Other Unity projects and Python tools that use the cache must download it again. Converted models stay usable.
 
 Removing is not possible while AI Model Hub downloads or converts models, or while another program downloads a file of that model.
 
@@ -174,7 +174,7 @@ The text above the list says what the button costs: the download into the shared
 - **Open Model Hub** opens Model Hub without starting anything.
 - **Later** closes the prompt.
 
-Models whose files are downloaded and whose converted models exist do not open the prompt: AI Model Hub sets them up by itself. Models that only have optional files, of which the project uses none, do not open it either. When the only problem is a revision conflict, the prompt offers **Open Model Hub** instead.
+Models whose files are downloaded and whose converted models exist do not open the prompt: AI Model Hub sets them up by itself. Models that only have optional files, of which the project uses none, do not open it either. When the only problem is a version conflict, the prompt offers **Open Model Hub** instead.
 
 ## Project Settings
 
@@ -214,7 +214,7 @@ The page also shows the installed Sentis version and its format generation. Sent
 Select an `model-hub-manifest.json` in a package, or a project manifest asset, to edit its models in the Inspector:
 
 - **Model ID**: `owner/name`. You can paste a Hugging Face URL; AI Model Hub keeps only the model id.
-- **Revision**: a branch, tag, or commit. Leave it empty to use `main`.
+- The Inspector does not show the revision. A manifest keeps the revision it has; without one, AI Model Hub uses `main`. **Check for Updates…** in Model Hub moves a pinned version.
 - **Files**: **All files**, or a summary such as `1 + 3 optional`. Click it to open the file picker.
 - The round badge shows whether the model id and revision exist on Hugging Face: a green check when found, `!` when not found, `…` while checking, and `?` when not checked yet.
 - **+ Add Model** adds a row, `−` removes one. **Apply** saves the manifest; **Revert** discards your changes. If you select another asset with unapplied changes, AI Model Hub asks whether to apply them.

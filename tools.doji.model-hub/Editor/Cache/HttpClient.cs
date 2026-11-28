@@ -209,6 +209,17 @@ namespace Doji.AI.ModelHub.Editor
         }
 
         /// <summary>
+        /// Resolves a branch or tag to its commit, without listing the files.
+        /// </summary>
+        public async Task<string> ResolveCommitAsync(string repository, string revision, CancellationToken cancellationToken)
+        {
+            var commit = (await GetModelRevisionApiResponseAsync(repository, revision, cancellationToken)).Value<string>("sha");
+            return string.IsNullOrWhiteSpace(commit)
+                ? throw new InvalidOperationException($"Missing `sha` in model revision response for `{repository}@{revision}`.")
+                : commit;
+        }
+
+        /// <summary>
         /// Resolves requested repository snapshot to concrete commit and file list metadata.
         /// </summary>
         public async Task<ResolvedSnapshotVersion> ResolveSnapshotVersionAsync(

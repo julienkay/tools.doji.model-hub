@@ -168,7 +168,7 @@ namespace Doji.AI.ModelHub.Editor
                     primary.tooltip = isSyncRunning
                         ? "Wait for the running setup to finish."
                         : status.Action == ModelActionKind.EnableModel
-                            ? "Enable this optional model for this project and download it. The choice is saved in the project's settings."
+                            ? "Add this optional model to the project manifest and download it."
                             : status.Description;
                 }
 
@@ -257,6 +257,12 @@ namespace Doji.AI.ModelHub.Editor
             menu.AddItem(new GUIContent("Open on Hugging Face"), false, () => Application.OpenURL($"https://huggingface.co/{item.Repository}"));
             menu.AddItem(new GUIContent("Copy Model ID"), false, () => EditorGUIUtility.systemCopyBuffer = item.Repository);
             menu.AddSeparator(string.Empty);
+
+            if (ModelUpdate.GetPinningOwners(item.Dependents.Select(dependent => dependent.Dependency)).Count > 0)
+            {
+                menu.AddItem(new GUIContent("Check for Updates…"), false, () => ModelUpdate.CheckAndOffer(item));
+                menu.AddSeparator(string.Empty);
+            }
 
             var canRemove = !item.HasRevisionConflict && !BackgroundSyncManager.IsRunning;
             if (PulledModels.HasCopies(item.Repository, item.RuntimeFiles))

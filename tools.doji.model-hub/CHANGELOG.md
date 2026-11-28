@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Changed
 
+- Model Hub no longer shows revisions or commit ids. The Details tab, the manifest Inspector and the **Add to Project** popup do not show or edit them, cache cards show the number of versions in the cache, and conflict messages say "versions". A manifest keeps the revision it has.
 - ONNX files convert with `tools.doji.onnx-model-loader`, in the Editor and in players, and the package depends on it. The loader quantizes each weight while it loads and writes the weights to the file one at a time, so a conversion never holds all weights in memory. A model quantized to float16 or uint8 dequantizes each weight right before the first layer that reads it. Before, Inference Engine's `ModelQuantizer` dequantized all weights at the start of the model, so the model ran with all its float32 weights on the device. Models convert again after the update, in the Editor and in players.
 - `IOnnxModelConverter.Convert(request, sentisPath)` writes the converted model to a file and returns no `Model`.
 - The package is now `tools.doji.model-hub`, and packages list their models in `model-hub-manifest.json`. The package is not affiliated with Hugging Face.
@@ -17,6 +18,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Added
 
+- **Check for Updates…** in the Model Hub `⋮` menu, for a model that a manifest pins to one version. When Hugging Face has a newer version on the main branch, **Update** writes it to every manifest this project can edit and sets it up. Installed packages keep their version.
 - `Hub.FromPretrained` and `Hub.FromPretrainedAsync` take the path of a folder on this device, like `from_pretrained(path)` in transformers. Its `.sentis` files load as models and its other files read as data files. No manifest lists the folder.
 - A `.safetensors` file counts as a model file for a selection, like a `.gguf` file, so an entry can select only safetensors files. `ModelFiles.IsSafetensors` is new.
 - GGUF files of llama.cpp: a manifest entry can select `.gguf` files, alone or with other files. Before, a selection without an `.onnx` or `.sentis` file was invalid. AI Model Hub downloads and bundles a `.gguf` file as it is, like a config file, and the Files tab lists it with the model files, as an optional file with a label too. `Hub.GetFilePathAsync`, `Hub.GetFilePath`, `PretrainedRepository.GetFilePathAsync` and `GetFilePath` return the local path of a selected file that is not a model, for packages that read the file themselves. On Android, a bundled file is copied once out of the APK. On the Web, a bundled file has no path. `ModelFiles.IsGguf` and `ModelFiles.SelectsModel` are new.

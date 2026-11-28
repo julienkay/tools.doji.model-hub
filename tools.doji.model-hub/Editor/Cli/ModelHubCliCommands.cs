@@ -31,6 +31,15 @@ namespace Doji.AI.ModelHub.Editor.Cli
             return ModelHubAutomation.GetCacheInfo();
         }
 
+        [CliCommand("model_hub_list",
+            "AI Model Hub: the repositories in the Hugging Face cache (size, refs, commits, file count) and the converted .sentis models in the data folder (repository, repo file, size, converter, creation time), with the folders in use. Add files true for each cached file. Reads local folders only.",
+            Tags = new[] { Tag })]
+        public static object List(
+            [CliArg("files", "true to list each cached file with its commit and size. Omit for repository totals only.")] bool files = false)
+        {
+            return ModelHubAutomation.ListModels(files);
+        }
+
         [CliCommand("model_hub_sync",
             "AI Model Hub: start a background download and import of the models that need it, and return at once. When nothing starts, the result says why for each model. Poll model_hub_sync_status. In batch mode it waits until the sync ends.",
             Tags = new[] { Tag })]

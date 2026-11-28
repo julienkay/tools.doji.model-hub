@@ -62,6 +62,7 @@ when they decide. If a command refuses and names a flag such as `--confirm true`
 |---|---|
 | `model_hub_set_model --repo <id> --enabled true\|false [--owner <package-id>]` | Enable or disable an optional model (`"optional": true` in the manifest) for the project, like the Enable and Disable buttons. Saved in ProjectSettings. Does not sync: run `model_hub_sync --repo <id>` afterwards. |
 | `model_hub_set_file --repo <id> --path <p> [--enabled true\|false] [--quantization none\|float16\|uint8]` | Change one file like the Files tab. Does not sync: run `model_hub_sync --repo <id>` afterwards. A file of a model that is not enabled needs `model_hub_set_model` first. |
+| `model_hub_list [--files true]` | What is on disk: `downloaded[]` (repository, folder, refs, commits, fileCount, bytes, and `files[]` with `files true`) and `converted[]` (repository, key, path, bytes, repoPath, converterId, createdAtUtc, convertedWeightBytes, hasRecord), plus `cacheRoot`, `dataRoot`, and totals. Reads folders only. |
 | `model_hub_cache_info` | The download cache (`hubCache`) and the converted-models folder (`dataRoot`): `path`, `source` (`editor_setting`, `HF_HUB_CACHE`, `HF_HOME`, `DOJI_MODEL_HUB_DATA_ROOT`, or `default`), `drive`, `freeBytes`. `staleVariables` and `warning` list variables that changed after Unity started. |
 | `model_hub_cancel` | Stop the running sync. Finished files stay. |
 | `model_hub_remove_cache --repo <id> --confirm true` | Delete one model from the shared cache. |

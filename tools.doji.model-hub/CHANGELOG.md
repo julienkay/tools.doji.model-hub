@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - The Model Hub window, Preferences, and Project Settings show both folders, what set each, and the free space on their drives. On Windows they warn when `HF_HOME`, `HF_HUB_CACHE`, or `DOJI_MODEL_HUB_DATA_ROOT` changed after Unity Hub started.
 - A sync stops before it downloads or converts when the files do not fit on their drives, and names the space needed and free per drive.
 - `model_hub_cache_info` Unity CLI command: the folders, their sources, free space, and stale environment variables.
+- `model_hub_list` Unity CLI command: the repositories in the Hugging Face cache and the converted `.sentis` models, with sizes, refs and converter info. `files true` lists each cached file.
 
 - `Hub.ReadFileAsync`, `Hub.ReadTextAsync` and their synchronous forms, and `PretrainedRepository.ReadFileAsync`, `ReadTextAsync`, `DataFiles` and `HasFile`, to read selected files that are not models, such as configs and tokenizer files. Builds bundle or download these files like their model.
 - A `weights.pb` file next to the only `.onnx` file of its folder counts as that model's external weights.

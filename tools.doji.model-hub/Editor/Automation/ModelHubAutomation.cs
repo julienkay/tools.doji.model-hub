@@ -78,6 +78,15 @@ namespace Doji.AI.ModelHub.Editor
             };
         }
 
+        /// <summary>
+        /// The repositories in the Hugging Face cache and the converted models on this machine. Reads folders only.
+        /// </summary>
+        /// <param name="includeFiles">Also list each snapshot file.</param>
+        public static AutomationModelListResult ListModels(bool includeFiles = false)
+        {
+            return ModelListing.Build(includeFiles);
+        }
+
         private static AutomationFolderInfo ToFolderInfo(CacheFolderInfo folder)
         {
             return new AutomationFolderInfo

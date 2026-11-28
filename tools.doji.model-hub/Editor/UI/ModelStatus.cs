@@ -79,7 +79,7 @@ namespace Doji.AI.ModelHub.Editor
                 return new ModelStatus(
                     ModelStatusKind.Conflict,
                     "Conflict",
-                    "Manifests request different revisions of this model. A project can use only one revision per model.",
+                    "Manifests request different versions of this model. A project can use only one version per model.",
                     UiTone.Error,
                     ModelActionKind.None,
                     null);

@@ -210,7 +210,7 @@ namespace Doji.AI.ModelHub.Editor.Tests
 
             var summary = ProjectSettingsLinks.BuildRevisionConflictSummary(item);
 
-            Assert.That(summary, Does.Contain("AI Model Hub revision conflict"));
+            Assert.That(summary, Does.Contain("AI Model Hub version conflict"));
             Assert.That(summary, Does.Contain("Project manifest"));
             Assert.That(summary, Does.Contain("Installed package"));
             Assert.That(summary, Does.Contain("Package Manager"));

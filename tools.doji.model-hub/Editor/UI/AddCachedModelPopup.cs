@@ -80,27 +80,7 @@ namespace Doji.AI.ModelHub.Editor
             _target.RegisterValueChangedCallback(_ => UpdateState());
             root.Add(_target);
 
-            root.Add(UiKit.Text("Revision", "am-label"));
-            if (_repository.Refs.Count > 0)
-            {
-                var revision = new DropdownField(_repository.Refs.ToList(), Math.Max(0, _repository.Refs.ToList().IndexOf(_revision)))
-                {
-                    tooltip = "The cached revisions. The manifest pins this revision."
-                };
-                revision.RegisterValueChangedCallback(evt =>
-                {
-                    _revision = evt.newValue;
-                    _filesChosen = false;
-                    _files = GetDefaultFiles(_revision);
-                    UpdateState();
-                });
-                root.Add(revision);
-            }
-            else
-            {
-                root.Add(UiKit.Text("No named revision in the cache", "hf-muted"));
-            }
-
+            // The version is not a choice here: the popup adds the cached main branch, or else the first named one.
             root.Add(UiKit.Text("Files", "am-label"));
             var files = UiKit.Element("am-files");
             _filesButton = UiKit.Button("Choose…", OpenFilePicker);
@@ -134,10 +114,10 @@ namespace Doji.AI.ModelHub.Editor
         {
             if (_revision == null)
             {
-                return "Download this model with a branch or tag name to add it from the cache.";
+                return "The cache has no named version of this model. Add it with + Add Model instead.";
             }
 
-            return _files.Length == 0 ? "No .onnx or .sentis file of this revision is cached. Choose the files to use." : null;
+            return _files.Length == 0 ? "No .onnx or .sentis file of this model is cached. Choose the files to use." : null;
         }
 
         private void UpdateState()

@@ -182,7 +182,6 @@ namespace Doji.AI.ModelHub.Editor
             var table = UiKit.Element("me-table");
             var columns = UiKit.Element("me-columns");
             columns.Add(UiKit.Text("MODEL ID", "me-col-id"));
-            columns.Add(UiKit.Text("REVISION", "me-col-revision"));
             columns.Add(UiKit.Text("FILES", "me-col-files"));
             columns.Add(UiKit.Element("me-col-status"));
             if (_store.IsEditable)
@@ -235,17 +234,7 @@ namespace Doji.AI.ModelHub.Editor
                 });
                 row.Add(idField);
 
-                var revisionField = new TextField { value = entry.Revision ?? string.Empty, isDelayed = true };
-                revisionField.AddToClassList("me-col-revision");
-                revisionField.textEdition.placeholder = RevisionPlaceholder;
-                revisionField.tooltip = "Branch, tag, or commit. Leave empty to use main.";
-                revisionField.RegisterValueChangedCallback(evt =>
-                {
-                    entry.Revision = evt.newValue?.Trim() ?? string.Empty;
-                    HandleEdited();
-                });
-                row.Add(revisionField);
-
+                // The revision is not shown: tools write it, and the manifest keeps the one it has.
                 filesButton = new Button { text = entry.FileSelectionSummary };
                 filesButton.AddToClassList("hf-button");
                 filesButton.AddToClassList("me-col-files");
@@ -255,7 +244,6 @@ namespace Doji.AI.ModelHub.Editor
             else
             {
                 row.Add(UiKit.Text(entry.ModelId, "me-col-id"));
-                row.Add(UiKit.Text(string.IsNullOrWhiteSpace(entry.Revision) ? RevisionPlaceholder : entry.Revision, "me-col-revision", "hf-muted"));
                 row.Add(UiKit.Text(entry.FileSelectionSummary, "me-col-files", "hf-muted"));
             }
 

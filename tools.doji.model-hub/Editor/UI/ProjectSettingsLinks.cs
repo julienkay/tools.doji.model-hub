@@ -219,7 +219,7 @@ namespace Doji.AI.ModelHub.Editor
                     "Project Settings manifest",
                     true,
                     false,
-                    "Change the revision in Project Settings > AI Model Hub.");
+                    "Use the same version in Project Settings > AI Model Hub.");
             }
 
             if (ProjectManifestDiscovery.IsProjectManifestAssetOwnerId(dependency.PackageId) ||
@@ -230,7 +230,7 @@ namespace Doji.AI.ModelHub.Editor
                     "Project manifest asset",
                     true,
                     false,
-                    "Change the revision in this manifest asset.");
+                    "Use the same version in this manifest asset.");
             }
 
             if (IsEmbeddedPackageAssetPath(assetPath))
@@ -240,7 +240,7 @@ namespace Doji.AI.ModelHub.Editor
                     "Embedded package",
                     true,
                     false,
-                    "Change the revision in this embedded package's manifest.");
+                    "Use the same version in this embedded package's manifest.");
             }
 
             if (IsInstalledPackageCachePath(normalizedManifestPath) ||
@@ -259,7 +259,7 @@ namespace Doji.AI.ModelHub.Editor
                 "Local package",
                 true,
                 false,
-                "Change the revision in this local package's manifest.");
+                "Use the same version in this local package's manifest.");
         }
 
         /// <summary>
@@ -289,7 +289,7 @@ namespace Doji.AI.ModelHub.Editor
 
             if (hasPackageManagerOwners && hasEditableOwners)
             {
-                return "Change the revision in the manifests you can edit so they match the installed packages, or update those packages in Package Manager.";
+                return "Use the version of the installed packages in the manifests you can edit, or update those packages in Package Manager.";
             }
 
             if (hasPackageManagerOwners)
@@ -297,7 +297,7 @@ namespace Doji.AI.ModelHub.Editor
                 return "The conflicting manifests belong to installed packages. Update one of the packages in Package Manager, or embed it to edit its manifest.";
             }
 
-            return "Open each manifest below and set the same revision in all of them.";
+            return "Open each manifest below and use the same version in all of them.";
         }
 
         /// <summary>
@@ -317,7 +317,7 @@ namespace Doji.AI.ModelHub.Editor
                 .OrderBy(revision => revision, StringComparer.Ordinal)
                 .ToArray();
             var builder = new StringBuilder();
-            builder.AppendLine("AI Model Hub revision conflict");
+            builder.AppendLine("AI Model Hub version conflict");
             builder.AppendLine($"Model: {item.Repository}");
             builder.AppendLine($"Requested revisions: {string.Join(", ", revisions)}");
             builder.AppendLine("Owners:");
@@ -339,7 +339,7 @@ namespace Doji.AI.ModelHub.Editor
                 builder.AppendLine($"  resolve: {resolutionInfo.ResolutionHint}");
             }
 
-            builder.Append("AI Model Hub does not set up or remove this model until every manifest requests the same revision.");
+            builder.Append("AI Model Hub does not set up or remove this model until every manifest requests the same version.");
             return builder.ToString();
         }
 

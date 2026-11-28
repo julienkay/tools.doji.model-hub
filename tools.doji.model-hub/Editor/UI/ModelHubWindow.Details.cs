@@ -134,11 +134,6 @@ namespace Doji.AI.ModelHub.Editor
             var repository = UiKit.Text(item.Repository);
             repository.selection.isSelectable = true;
             subtitle.Add(repository);
-            subtitle.Add(UiKit.Tag(
-                ManifestRevision.NormalizeForResolution(item.RequestedRevision),
-                string.IsNullOrWhiteSpace(item.ResolvedCommitHash)
-                    ? "Requested revision"
-                    : $"Requested revision. Resolved commit: {item.ResolvedCommitHash}"));
             text.Add(subtitle);
             text.Add(UiKit.Links(
                 ModelLinks.Build(
@@ -514,12 +509,6 @@ namespace Doji.AI.ModelHub.Editor
                 item.Repository,
                 () => Application.OpenURL($"https://huggingface.co/{item.Repository}"),
                 "Open on Hugging Face")));
-            card.Add(UiKit.KeyValue(
-                "Revision",
-                string.IsNullOrWhiteSpace(item.ResolvedCommitHash)
-                    ? ManifestRevision.NormalizeForResolution(item.RequestedRevision)
-                    : $"{ManifestRevision.NormalizeForResolution(item.RequestedRevision)}  ·  {item.ResolvedCommitHash.Substring(0, Math.Min(7, item.ResolvedCommitHash.Length))}",
-                item.ResolvedCommitHash));
             if (item.RepositoryFileCount > 0)
             {
                 card.Add(UiKit.KeyValue(
@@ -697,8 +686,7 @@ namespace Doji.AI.ModelHub.Editor
                         : string.IsNullOrWhiteSpace(dependency.PackageVersion)
                             ? dependency.PackageId
                             : $"{dependency.PackageId} {dependency.PackageVersion}",
-                    DescribeScope(dependency),
-                    $"revision {ManifestRevision.NormalizeForResolution(dependency.Revision)}"
+                    DescribeScope(dependency)
                 };
                 if (hasConflict)
                 {

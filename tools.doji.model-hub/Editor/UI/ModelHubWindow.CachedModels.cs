@@ -287,9 +287,7 @@ namespace Doji.AI.ModelHub.Editor
                 card.Add(UiKit.KeyValue("Partial downloads", UiKit.FormatBytes(repository.PartialSizeInBytes) ?? "—"));
             }
 
-            card.Add(UiKit.KeyValue("Revisions", repository.Refs.Count > 0
-                ? string.Join(", ", repository.Refs)
-                : $"{repository.SnapshotCount} cached commit(s), no branch or tag"));
+            card.Add(UiKit.KeyValue("Versions", $"{repository.SnapshotCount} in the cache"));
             var cachedModels = revision == null
                 ? Array.Empty<string>()
                 : CacheOverviewService.GetCachedModelFiles(CacheOverviewService.GetSnapshotFiles(repository.FolderPath, revision));

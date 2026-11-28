@@ -182,11 +182,11 @@ namespace Doji.AI.ModelHub.Editor
 
             if (!item.IsNotEnabled && item.EnabledOptionalDependents.Count > 0)
             {
-                var disable = UiKit.Button("Disable", () => ConfirmDisableModel(item));
+                var disable = UiKit.Button("Remove", () => ConfirmDisableModel(item));
                 disable.SetEnabled(!isSyncRunning);
                 disable.tooltip = isSyncRunning
                     ? "Wait for the running setup to finish."
-                    : "Disable this optional model for this project. Builds no longer include it. Downloaded files stay in the cache.";
+                    : "Remove this optional model from the project manifest. Builds no longer include it. Downloaded files stay in the cache.";
                 if (status.Action == ModelActionKind.None)
                 {
                     disable.AddToClassList("hf-button--first");
@@ -242,11 +242,11 @@ namespace Doji.AI.ModelHub.Editor
         private void ConfirmDisableModel(ModelHubItem item)
         {
             if (!EditorUtility.DisplayDialog(
-                    "Disable Optional Model",
-                    $"Disable {item.Repository} in this project?\n\n" +
-                    "AI Model Hub stops setting it up, and builds no longer include it. Code that loads it gets an error that says how to enable it again. " +
-                    "Downloaded and converted files stay in the shared caches, so enabling it again is fast.",
-                    "Disable",
+                    "Remove Optional Model",
+                    $"Remove {item.Repository} from this project?\n\n" +
+                    "AI Model Hub removes it from the project manifest, stops setting it up, and builds no longer include it. Code that loads it asks to add it again. " +
+                    "Downloaded and converted files stay in the shared caches, so adding it again is fast.",
+                    "Remove",
                     "Cancel"))
             {
                 return;

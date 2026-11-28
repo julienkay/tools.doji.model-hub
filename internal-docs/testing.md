@@ -44,9 +44,13 @@ Manifest and discovery:
   - mixed whole-repository dependencies and selections without model files are rejected
 - `tools.doji.model-hub/Tests/Editor/Status/OptionalModelTests.cs`
   - model-level `optional` parse, rejection of non-boolean values and unknown keys, writer round-trip
-  - per-owner enabled state in `ProjectSettings` and through `ApplyProjectOptionalSelections`
-  - `NotEnabled` status, no revision conflict, sync plan skip (`not_enabled`), `model_hub_set_model` (`ModelHubAutomation.SetModel`)
+  - `NotEnabled` status, no revision conflict, sync plan skip (`not_enabled`), `model_hub_add` / `model_hub_remove` (`ModelHubAutomation.SetModel`)
   - registry `notEnabledModels` and the load error / Editor offer
+- `tools.doji.model-hub/Tests/Editor/Discovery/ProjectManifestUseTests.cs`
+  - project manifest entries use packages' optional models and files (`ApplyProjectManifestUse`), own files follow
+    the package revision, `optional` in a project manifest is an issue
+  - `ProjectOptionalFileSelectionSource` writes and removes entries in a temporary project root
+  - `OptionalSelectionMigration` moves the old `ProjectSettings` choices
 - `tools.doji.model-hub/Tests/Editor/Discovery/PackageDiscoveryTests.cs`
   - manifest parse and normalization
   - duplicate id validation

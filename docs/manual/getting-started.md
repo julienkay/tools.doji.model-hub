@@ -48,13 +48,13 @@ Use this path when a Unity project consumes a package with model dependencies or
 
 Unity project users work in Project Settings and Model Hub. AI Model Hub discovers package and project manifests, shows model status, downloads files into the shared Hugging Face cache, and converts ONNX files into a shared folder. Builds bundle the models or download them at runtime.
 
-This workflow is project-scoped. Optional-file selections, conversion settings, delivery modes, and setup records belong to the current project, even when the model dependency came from an installed package.
+This workflow is project-scoped. The optional models and files the project uses, conversion settings, delivery modes, and setup records belong to the current project, even when the model dependency came from an installed package.
 
 Typical Unity project user tasks:
 
 - inspect discovered package and project manifests
 - add project-owned model dependencies
-- enable optional model files for this project
+- add optional models and model files to this project
 - run `Download`, `Convert`, or `Download All`
 - choose whether builds bundle each model or download it at runtime
 

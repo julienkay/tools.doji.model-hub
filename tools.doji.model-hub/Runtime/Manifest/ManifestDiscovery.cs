@@ -39,6 +39,7 @@ namespace Doji.AI.ModelHub
             ModelId = model.Id;
             Repository = model.Id;
             Revision = model.EffectiveRevision;
+            DeclaredRevision = string.IsNullOrWhiteSpace(model.Revision) ? null : model.Revision.Trim();
             IsOptionalModel = model.Optional;
             IsEnabled = !model.Optional || modelEnabled;
             _fileEntries = ModelDependencyDefinition.NormalizeFileEntries(model.FileEntries?.ToArray());
@@ -101,6 +102,11 @@ namespace Doji.AI.ModelHub
         /// <c>refs/pr/12</c>, or one commit SHA.
         /// </summary>
         public string Revision { get; }
+
+        /// <summary>
+        /// The revision as the manifest writes it, or null when the manifest leaves it out.
+        /// </summary>
+        public string DeclaredRevision { get; }
 
         /// <summary>
         /// Whether the manifest marks the whole model <c>optional</c>: declared, but opt-in per project.

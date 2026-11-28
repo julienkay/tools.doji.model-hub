@@ -5,26 +5,32 @@ using System.Linq;
 namespace Doji.AI.ModelHub.Editor
 {
     /// <summary>
-    /// Resolves project-owned choices for one manifest owner and model id: whether an optional model is enabled, and
-    /// which optional files are turned on.
+    /// Records which optional models and files of a package the project uses. The project manifest is the record: the
+    /// project uses an optional model when it lists the model, and an optional file when it lists the file.
     /// </summary>
     internal interface IProjectOptionalFileSelectionSource
     {
-        bool IsModelEnabled(string ownerId, string modelId);
-        void SetModelEnabled(string ownerId, string modelId, bool isEnabled);
-        string[] GetEnabledOptionalFiles(string ownerId, string modelId, IReadOnlyList<string> declaredOptionalFiles);
-        void SetEnabledOptionalFiles(string ownerId, string modelId, IReadOnlyList<string> enabledOptionalFiles);
+        /// <summary>
+        /// Adds the optional model of <paramref name="dependency"/> to the project manifest, or removes it.
+        /// </summary>
+        void WriteModel(DiscoveredModelDependency dependency, bool isEnabled);
+
+        /// <summary>
+        /// Makes the project manifest list exactly <paramref name="enabledOptionalFiles"/> of the optional files that
+        /// <paramref name="dependency"/> declares, and keeps every other file it lists.
+        /// </summary>
+        void WriteOptionalFiles(DiscoveredModelDependency dependency, IReadOnlyList<string> enabledOptionalFiles);
     }
 
     /// <summary>
-    /// Enables or disables one optional model of one owner. The Model Hub window, the load prompt, and the command line
+    /// Adds an optional model to the project or removes it. The Model Hub window, the load prompt, and the command line
     /// all change it through here.
     /// </summary>
     internal static class OptionalModelSelection
     {
         /// <summary>
-        /// Enables or disables the optional model of <paramref name="dependency"/> for its owner. Returns false when the
-        /// model already had this state. Throws for a model the manifest does not mark optional.
+        /// Adds or removes the optional model of <paramref name="dependency"/>. Returns false when the model already
+        /// had this state. Throws for a model the manifest does not mark optional.
         /// </summary>
         public static bool SetModelEnabled(
             this IProjectOptionalFileSelectionSource source,
@@ -34,7 +40,7 @@ namespace Doji.AI.ModelHub.Editor
             if (!dependency.IsOptionalModel)
             {
                 throw new InvalidOperationException(
-                    $"Model '{dependency.ModelId}' of {dependency.PackageId} is not optional. Only a model that its manifest marks \"optional\": true can be enabled or disabled.");
+                    $"Model '{dependency.ModelId}' of {dependency.PackageId} is not optional. Only a model that its manifest marks \"optional\": true can be added or removed.");
             }
 
             if (dependency.IsEnabled == isEnabled)
@@ -42,20 +48,20 @@ namespace Doji.AI.ModelHub.Editor
                 return false;
             }
 
-            source.SetModelEnabled(dependency.PackageId, dependency.ModelId, isEnabled);
+            source.WriteModel(dependency, isEnabled);
             return true;
         }
     }
 
     /// <summary>
-    /// Turns one optional file of one owner on or off. The Model Hub window, the model picker, and the command line
+    /// Adds one optional file to the project or removes it. The Model Hub window, the model picker, and the command line
     /// all change selections through here.
     /// </summary>
     internal static class OptionalFileSelection
     {
         /// <summary>
-        /// Turns <paramref name="repoPath"/> on or off for the owner of <paramref name="dependency"/> and keeps the
-        /// owner's other optional files as they are. Returns false when the selection already matched.
+        /// Adds or removes <paramref name="repoPath"/> and keeps the other optional files as they are. Returns false
+        /// when the selection already matched.
         /// </summary>
         public static bool SetEnabled(
             this IProjectOptionalFileSelectionSource source,
@@ -76,62 +82,89 @@ namespace Doji.AI.ModelHub.Editor
                 enabledFiles.Add(repoPath);
             }
 
-            source.SetEnabledOptionalFiles(dependency.PackageId, dependency.ModelId, enabledFiles);
+            source.WriteOptionalFiles(dependency, enabledFiles);
             return true;
         }
     }
 
     /// <summary>
-    /// Loads and saves owner-scoped optional file selections in <see cref="ProjectSettings"/>.
+    /// Writes the project's choice of optional models and files to the project manifest in Project Settings.
     /// </summary>
     internal sealed class ProjectOptionalFileSelectionSource : IProjectOptionalFileSelectionSource
     {
-        public bool IsModelEnabled(string ownerId, string modelId)
+        private readonly string _projectRoot;
+
+        public ProjectOptionalFileSelectionSource(string projectRoot = null)
         {
-            return ProjectSettings.instance.IsOptionalModelEnabled(ownerId, modelId);
+            _projectRoot = projectRoot;
         }
 
-        public void SetModelEnabled(string ownerId, string modelId, bool isEnabled)
+        public void WriteModel(DiscoveredModelDependency dependency, bool isEnabled)
         {
-            if (string.IsNullOrWhiteSpace(ownerId))
-            {
-                throw new ArgumentException("Owner id is required.", nameof(ownerId));
-            }
-
-            if (string.IsNullOrWhiteSpace(modelId))
-            {
-                throw new ArgumentException("Model id is required.", nameof(modelId));
-            }
-
-            ProjectSettings.instance.SetOptionalModelEnabled(ownerId, modelId, isEnabled);
+            Edit(dependency, isEnabled
+                ? (Func<ManifestModelDraft, ManifestModelDraft>)(entry => entry ?? new ManifestModelDraft(dependency.ModelId, null))
+                : _ => null);
         }
 
-        public string[] GetEnabledOptionalFiles(string ownerId, string modelId, IReadOnlyList<string> declaredOptionalFiles)
+        public void WriteOptionalFiles(DiscoveredModelDependency dependency, IReadOnlyList<string> enabledOptionalFiles)
         {
-            var declaredSet = new HashSet<string>(
-                ModelDependencyDefinition.NormalizeSelectedFiles(declaredOptionalFiles),
-                StringComparer.Ordinal);
-            return ProjectSettings.instance.GetEnabledOptionalFiles(ownerId, modelId)
-                .Where(path => declaredSet.Contains(path))
+            var declared = new HashSet<string>(dependency.GetOptionalRepoPaths(), StringComparer.Ordinal);
+            var enabled = ModelDependencyDefinition.NormalizeSelectedFiles(enabledOptionalFiles)
+                .Where(declared.Contains)
                 .ToArray();
+            Edit(dependency, entry =>
+            {
+                var kept = (entry?.FileEntries ?? Array.Empty<ModelDependencyFileDefinition>())
+                    .Where(file => !declared.Contains(file.Path))
+                    .ToList();
+                kept.AddRange(enabled.Select(path => new ModelDependencyFileDefinition(path)));
+                if (kept.Count == 0 && (entry == null || !dependency.IsOptionalModel))
+                {
+                    // A project entry without files only adds an optional model. For a model the package requires it
+                    // means nothing, so it goes.
+                    return null;
+                }
+
+                return new ManifestModelDraft(dependency.ModelId, entry?.Revision, kept.OrderBy(file => file.Path, StringComparer.Ordinal).ToArray());
+            });
         }
 
-        public void SetEnabledOptionalFiles(string ownerId, string modelId, IReadOnlyList<string> enabledOptionalFiles)
+        /// <summary>
+        /// Replaces the project manifest entry of the dependency's model with what <paramref name="change"/> returns
+        /// (null removes it), and writes the manifest when it changed.
+        /// </summary>
+        private void Edit(DiscoveredModelDependency dependency, Func<ManifestModelDraft, ManifestModelDraft> change)
         {
-            if (string.IsNullOrWhiteSpace(ownerId))
+            if (!ProjectSettingsModelManifestStore.TryLoadManifestDrafts(_projectRoot, out var version, out var drafts, out var errorMessage))
             {
-                throw new ArgumentException("Owner id is required.", nameof(ownerId));
+                throw new InvalidOperationException(errorMessage);
             }
 
-            if (string.IsNullOrWhiteSpace(modelId))
+            var index = drafts.FindIndex(draft => string.Equals(draft.Id, dependency.ModelId, StringComparison.OrdinalIgnoreCase));
+            var before = index >= 0 ? drafts[index] : null;
+            var after = change(before);
+            if (before == null && after == null)
             {
-                throw new ArgumentException("Model id is required.", nameof(modelId));
+                return;
             }
 
-            ProjectSettings.instance.SetEnabledOptionalFiles(
-                ownerId,
-                modelId,
-                ModelDependencyDefinition.NormalizeSelectedFiles(enabledOptionalFiles));
+            if (after == null)
+            {
+                drafts.RemoveAt(index);
+            }
+            else if (index >= 0)
+            {
+                drafts[index] = after;
+            }
+            else
+            {
+                drafts.Add(after);
+            }
+
+            if (!ProjectSettingsModelManifestStore.TryWriteManifest(version, drafts, out errorMessage, _projectRoot))
+            {
+                throw new InvalidOperationException(errorMessage);
+            }
         }
     }
 
@@ -145,69 +178,117 @@ namespace Doji.AI.ModelHub.Editor
             var packageReport = PackageDiscovery.DiscoverInstalledPackageManifests();
             var projectReport = ProjectManifestDiscovery.DiscoverProjectManifests();
 
-            return ApplyProjectOptionalSelections(
+            return ApplyProjectManifestUse(
                 new DiscoveryReport(
-                    packageReport.Dependencies
-                        .Concat(projectReport.Dependencies)
-                        .OrderBy(dependency => dependency.PackageId, StringComparer.Ordinal)
-                        .ThenBy(dependency => dependency.ModelId, StringComparer.Ordinal)
-                        .ToArray(),
+                    packageReport.Dependencies.Concat(projectReport.Dependencies).ToArray(),
                     packageReport.Issues
                         .Concat(projectReport.Issues)
                         .OrderBy(issue => issue.PackageId, StringComparer.Ordinal)
                         .ThenBy(issue => issue.ManifestPath, StringComparer.Ordinal)
-                        .ToArray()),
-                new ProjectOptionalFileSelectionSource());
+                        .ToArray()));
         }
 
-        internal static DiscoveryReport ApplyProjectOptionalSelections(
-            DiscoveryReport report,
-            IProjectOptionalFileSelectionSource selectionSource)
+        /// <summary>
+        /// Applies the project manifests to the package manifests. A project manifest entry for a repository that a
+        /// package declares uses the package's optional model, and the package's optional files it lists. The files
+        /// no package declares stay a dependency of the project, at the revision of the packages unless the entry names
+        /// one. A repository that no package declares stays a plain project dependency.
+        /// </summary>
+        internal static DiscoveryReport ApplyProjectManifestUse(DiscoveryReport report)
         {
             if (report == null)
             {
                 return new DiscoveryReport(Array.Empty<DiscoveredModelDependency>(), Array.Empty<ManifestDiscoveryIssue>());
             }
 
-            if (selectionSource == null)
+            var issues = report.Issues.ToList();
+            var dependencies = report.Dependencies.Where(dependency => dependency != null).ToArray();
+            var packageDependencies = dependencies
+                .Where(dependency => !ProjectManifestDiscovery.IsProjectManifestOwnerId(dependency.PackageId))
+                .ToArray();
+            var declaring = packageDependencies
+                .GroupBy(dependency => dependency.Repository, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(group => group.Key, group => group.ToArray(), StringComparer.OrdinalIgnoreCase);
+            var listed = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+            var result = new List<DiscoveredModelDependency>();
+
+            foreach (var dependency in dependencies.Where(dependency => ProjectManifestDiscovery.IsProjectManifestOwnerId(dependency.PackageId)))
             {
-                return report;
+                if (dependency.IsOptionalModel)
+                {
+                    issues.Add(new ManifestDiscoveryIssue(
+                        dependency.PackageId,
+                        dependency.ManifestPath,
+                        $"Model `{dependency.ModelId}`: \"optional\" belongs in package manifests. A project uses every model its manifest lists, so remove \"optional\" to use the model, or remove the model."));
+                    continue;
+                }
+
+                if (!declaring.TryGetValue(dependency.Repository, out var owners))
+                {
+                    result.Add(dependency);
+                    continue;
+                }
+
+                if (!listed.TryGetValue(dependency.Repository, out var paths))
+                {
+                    paths = new HashSet<string>(StringComparer.Ordinal);
+                    listed[dependency.Repository] = paths;
+                }
+
+                paths.UnionWith(dependency.FileEntries.Select(file => file.Path));
+                var declaredPaths = new HashSet<string>(
+                    owners.SelectMany(owner => owner.FileEntries.Select(file => file.Path)),
+                    StringComparer.Ordinal);
+                var ownFiles = dependency.FileEntries.Where(file => !declaredPaths.Contains(file.Path)).ToArray();
+                if (ownFiles.Length > 0)
+                {
+                    result.Add(Rebuild(
+                        dependency,
+                        new ModelDependencyDefinition(dependency.ModelId, dependency.DeclaredRevision ?? owners[0].Revision, ownFiles),
+                        null,
+                        false));
+                }
             }
 
-            var dependencies = report.Dependencies
-                .Select(dependency =>
+            foreach (var dependency in packageDependencies)
+            {
+                if (!dependency.HasOptionalFiles && !dependency.IsOptionalModel)
                 {
-                    if (dependency == null || (!dependency.HasOptionalFiles && !dependency.IsOptionalModel))
-                    {
-                        return dependency;
-                    }
+                    result.Add(dependency);
+                    continue;
+                }
 
-                    var model = new ModelDependencyDefinition(
-                        dependency.ModelId,
-                        dependency.Revision,
-                        dependency.FileEntries.ToArray(),
-                        dependency.IsOptionalModel);
-                    return new DiscoveredModelDependency(
-                        dependency.PackageId,
-                        dependency.PackageDisplayName,
-                        dependency.PackageVersion,
-                        dependency.PackageResolvedPath,
-                        dependency.ManifestPath,
-                        model,
-                        dependency.HasOptionalFiles
-                            ? selectionSource.GetEnabledOptionalFiles(
-                                dependency.PackageId,
-                                dependency.ModelId,
-                                dependency.GetOptionalRepoPaths())
-                            : null,
-                        dependency.IsOptionalModel &&
-                        selectionSource.IsModelEnabled(dependency.PackageId, dependency.ModelId));
-                })
-                .OrderBy(dependency => dependency.PackageId, StringComparer.Ordinal)
-                .ThenBy(dependency => dependency.ModelId, StringComparer.Ordinal)
-                .ToArray();
+                var used = listed.TryGetValue(dependency.Repository, out var paths);
+                result.Add(Rebuild(
+                    dependency,
+                    new ModelDependencyDefinition(dependency.ModelId, dependency.DeclaredRevision, dependency.FileEntries.ToArray(), dependency.IsOptionalModel),
+                    used ? dependency.GetOptionalRepoPaths().Where(paths.Contains).ToArray() : null,
+                    used));
+            }
 
-            return new DiscoveryReport(dependencies, report.Issues.ToArray());
+            return new DiscoveryReport(
+                result
+                    .OrderBy(dependency => dependency.PackageId, StringComparer.Ordinal)
+                    .ThenBy(dependency => dependency.ModelId, StringComparer.Ordinal)
+                    .ToArray(),
+                issues);
+        }
+
+        private static DiscoveredModelDependency Rebuild(
+            DiscoveredModelDependency dependency,
+            ModelDependencyDefinition model,
+            IReadOnlyList<string> enabledOptionalFiles,
+            bool modelEnabled)
+        {
+            return new DiscoveredModelDependency(
+                dependency.PackageId,
+                dependency.PackageDisplayName,
+                dependency.PackageVersion,
+                dependency.PackageResolvedPath,
+                dependency.ManifestPath,
+                model,
+                enabledOptionalFiles,
+                modelEnabled);
         }
     }
 }

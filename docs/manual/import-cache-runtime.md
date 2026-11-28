@@ -228,7 +228,7 @@ The path is the cache file in the Editor, the downloaded file, or the bundled fi
 
 ### List a package's models
 
-`Hub.GetModelFilesAsync(packageId)` lists the model files of one package that the project includes, for example for a model picker. Each `HubModelFile` has `RepoId`, `RepoPath`, `DisplayName` (the manifest `label`, else the path), and `ToReference()`. Optional files the project did not turn on are not listed.
+`Hub.GetModelFilesAsync(packageId)` lists the model files of one package that the project includes, for example for a model picker. Each `HubModelFile` has `RepoId`, `RepoPath`, `DisplayName` (the manifest `label`, else the path), and `ToReference()`. Optional files the project does not use are not listed.
 
 A `HubModelReference` stores one choice, either a package's file or a `ModelAsset` of your own, and loads it with `LoadAsync`. Add `[HubModel("package.id")]` to a `HubModelReference` field to show a dropdown in the Inspector.
 

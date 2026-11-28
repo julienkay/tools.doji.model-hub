@@ -20,4 +20,5 @@ MonoBehaviour:
     delivery: 1
   _enabledOptionalModels: []
   _optionalFileSelections: []
+  _optionalSelectionsMigrated: 1
   _conversionOverrides: []

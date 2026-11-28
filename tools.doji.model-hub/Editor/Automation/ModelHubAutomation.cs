@@ -198,12 +198,44 @@ namespace Doji.AI.ModelHub.Editor
         }
 
         /// <summary>
-        /// Turns an optional file on or off, or changes an ONNX file's quantization, like the Files tab. Does not
-        /// start a sync: run <see cref="StartSync"/> afterwards to download and import.
+        /// Changes an ONNX file's quantization, like the Files tab. Does not start a sync: run
+        /// <see cref="StartSync"/> afterwards to download and import.
         /// </summary>
-        /// <param name="enabled">Turn the optional file on or off, or null to keep it.</param>
-        /// <param name="quantization"><c>none</c>, <c>float16</c>, or <c>uint8</c>, or null to keep it.</param>
-        public static AutomationSetFileResult SetFile(string repository, string path, bool? enabled, string quantization)
+        /// <param name="quantization"><c>none</c>, <c>float16</c>, or <c>uint8</c>.</param>
+        public static AutomationSetFileResult SetFile(string repository, string path, string quantization)
+        {
+            if (string.IsNullOrWhiteSpace(quantization))
+            {
+                throw new ModelHubAutomationException("Pass --quantization none|float16|uint8.");
+            }
+
+            return ChangeFile(repository, path, null, quantization);
+        }
+
+        /// <summary>
+        /// Adds an optional model of a package to the project manifest, or with <paramref name="path"/> one optional
+        /// file, like the Add button and the Files tab. Adding a file of an optional model adds the model too. Does
+        /// not start a sync: run <see cref="StartSync"/> afterwards to download and import.
+        /// </summary>
+        public static object Add(string repository, string path = null)
+        {
+            return string.IsNullOrWhiteSpace(path)
+                ? SetModel(repository, true)
+                : ChangeFile(repository, path, true, null);
+        }
+
+        /// <summary>
+        /// Removes an optional model of a package from the project manifest, or with <paramref name="path"/> one
+        /// optional file. The cache keeps the files.
+        /// </summary>
+        public static object Remove(string repository, string path = null)
+        {
+            return string.IsNullOrWhiteSpace(path)
+                ? SetModel(repository, false)
+                : ChangeFile(repository, path, false, null);
+        }
+
+        private static AutomationSetFileResult ChangeFile(string repository, string path, bool? enabled, string quantization)
         {
             repository = NormalizeRepository(repository);
             path = ModelDependencyDefinition.NormalizeRepoPath(path);
@@ -215,11 +247,6 @@ namespace Doji.AI.ModelHub.Editor
             if (string.IsNullOrWhiteSpace(path))
             {
                 throw new ModelHubAutomationException("Pass --path with the file's path in the repository.");
-            }
-
-            if (!enabled.HasValue && string.IsNullOrWhiteSpace(quantization))
-            {
-                throw new ModelHubAutomationException("Pass --enabled true|false, --quantization none|float16|uint8, or both.");
             }
 
             string quantizationMode = null;
@@ -244,12 +271,6 @@ namespace Doji.AI.ModelHub.Editor
                 .Where(dependency => string.Equals(dependency.Repository, repository, StringComparison.Ordinal))
                 .ToArray();
             var changes = new List<string>();
-
-            if (enabled == true && dependencies.All(dependency => dependency.IsNotEnabled))
-            {
-                throw new ModelHubAutomationException(
-                    $"'{repository}' is an optional model that this project did not enable. Run model_hub_set_model --repo {repository} --enabled true first.");
-            }
 
             if (enabled.HasValue)
             {
@@ -291,15 +312,12 @@ namespace Doji.AI.ModelHub.Editor
         }
 
         /// <summary>
-        /// Enables or disables an optional model for this project, like the Enable and Disable buttons of the Model Hub
-        /// window. The choice is stored in this project's settings. Does not start a sync: run <see cref="StartSync"/>
-        /// afterwards to download and import.
+        /// Adds an optional model to the project manifest or removes it, like the Add and Remove buttons of the Model
+        /// Hub window. It applies to every package that declares the model optional.
         /// </summary>
-        /// <param name="owner">The owner (package id) to change, or null for every owner that declares the model optional.</param>
-        public static AutomationSetModelResult SetModel(string repository, bool enabled, string owner = null)
+        internal static AutomationSetModelResult SetModel(string repository, bool enabled)
         {
             repository = NormalizeRepository(repository);
-            owner = string.IsNullOrWhiteSpace(owner) ? null : owner.Trim();
             if (string.IsNullOrWhiteSpace(repository))
             {
                 throw new ModelHubAutomationException("Pass --repo with the model's repository id.");
@@ -316,24 +334,12 @@ namespace Doji.AI.ModelHub.Editor
                 .Select(status => status.Dependency)
                 .Where(dependency => string.Equals(dependency.Repository, repository, StringComparison.Ordinal))
                 .ToArray();
-            if (owner != null)
-            {
-                var owned = dependencies.Where(dependency => string.Equals(dependency.PackageId, owner, StringComparison.Ordinal)).ToArray();
-                if (owned.Length == 0)
-                {
-                    throw new ModelHubAutomationException(
-                        $"'{owner}' does not declare '{repository}'. Owners: {string.Join(", ", dependencies.Select(dependency => dependency.PackageId).Distinct())}.");
-                }
-
-                dependencies = owned;
-            }
-
             var optional = dependencies.Where(dependency => dependency.IsOptionalModel).ToArray();
             if (optional.Length == 0 && !enabled)
             {
                 throw new ModelHubAutomationException(
                     $"'{repository}' is not an optional model of {string.Join(", ", dependencies.Select(dependency => dependency.PackageId).Distinct())}. " +
-                    "Only a model that its manifest marks \"optional\": true can be disabled.");
+                    "Only a model that a package manifest marks \"optional\": true can be removed.");
             }
 
             var changes = SetModelEnabledOverride != null
@@ -357,7 +363,7 @@ namespace Doji.AI.ModelHub.Editor
                     {
                         optional.Length == 0
                             ? $"Nothing changed: '{repository}' is not optional, so the project always uses it."
-                            : $"Nothing changed: the model was already {(enabled ? "enabled" : "disabled")}."
+                            : $"Nothing changed: the project manifest {(enabled ? "already lists" : "does not list")} the model."
                     },
                 Dependencies = dependencyInfos,
                 Next = enabled && dependencyInfos.Any(info => info.Enabled && !string.Equals(info.State, nameof(DependencyState.Ready), StringComparison.Ordinal))
@@ -455,7 +461,7 @@ namespace Doji.AI.ModelHub.Editor
             if (declaring.Length == 0)
             {
                 throw new ModelHubAutomationException(
-                    $"No manifest lists '{path}' for '{dependencies[0].Repository}'. Only files a manifest marks optional can be turned on or off. " +
+                    $"No manifest lists '{path}' for '{dependencies[0].Repository}'. Only files a package manifest marks optional can be added or removed. " +
                     $"Listed files: {DescribeListedFiles(dependencies)}.");
             }
 
@@ -468,14 +474,14 @@ namespace Doji.AI.ModelHub.Editor
                 }
 
                 throw new ModelHubAutomationException(
-                    $"'{path}' is a required file of {string.Join(", ", declaring.Select(pair => pair.Dependency.PackageId))}. Only optional files can be turned off.");
+                    $"'{path}' is a required file of {string.Join(", ", declaring.Select(pair => pair.Dependency.PackageId))}. Only optional files can be removed.");
             }
 
-            var source = new ProjectOptionalFileSelectionSource();
-            return optionalOwners
-                .Where(pair => source.SetEnabled(pair.Dependency, path, isEnabled))
-                .Select(pair => $"{(isEnabled ? "Turned on" : "Turned off")} '{path}' for {pair.Dependency.PackageId}.")
-                .ToArray();
+            // The project manifest has one entry per repository, so one write applies to every package that declares
+            // the file optional.
+            return new ProjectOptionalFileSelectionSource().SetEnabled(optionalOwners[0].Dependency, path, isEnabled)
+                ? new[] { $"{(isEnabled ? "Added" : "Removed")} '{path}' {(isEnabled ? "to" : "from")} the project manifest." }
+                : Array.Empty<string>();
         }
 
         private static IEnumerable<string> SetQuantization(StatusReport statusReport, string repository, string path, string quantizationMode)
@@ -511,7 +517,7 @@ namespace Doji.AI.ModelHub.Editor
             if (!file.SupportsImportRecipeEditing)
             {
                 throw new ModelHubAutomationException(
-                    $"'{path}' is not used by this project. Turn it on first with --enabled true.");
+                    $"'{path}' is not used by this project. Add it first with model_hub_add --repo {repository} --path {path}.");
             }
 
             var state = FileRecipeEditState.Create(file);
@@ -647,13 +653,13 @@ namespace Doji.AI.ModelHub.Editor
             if (start.Entries.All(entry => entry.SkipReason is SyncSkipReason.Ready or SyncSkipReason.NotEnabled))
             {
                 return start.Entries.Any(entry => entry.SkipReason == SyncSkipReason.NotEnabled)
-                    ? "Nothing to do: every enabled model is ready. Optional models that are not enabled are skipped; enable one with model_hub_set_model --enabled true, with the user's consent."
+                    ? "Nothing to do: every model the project uses is ready. Optional models it does not use are skipped; add one with model_hub_add --repo <id>, with the user's consent."
                     : "Nothing to do: every model is ready.";
             }
 
             return "Nothing started. Read each dependency's reason. For selection_required, ask the user which optional " +
-                "file to turn on, then run model_hub_set_file --enabled true. For not_enabled, the model is optional: " +
-                "run model_hub_set_model --enabled true only with the user's consent.";
+                "file to add, then run model_hub_add --repo <id> --path <file>. For not_enabled, the model is optional: " +
+                "run model_hub_add --repo <id> only with the user's consent.";
         }
 
         private static string NormalizeRepository(string repository)

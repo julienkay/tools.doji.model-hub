@@ -26,9 +26,9 @@ ScriptableObject project manifests are normal Unity assets and are discovered in
 
 Open `Window > AI Model Hub`.
 
-Select the model. When its manifest marks files as optional, the **Optional files** section of the **Overview** tab lists them with their sizes. Turning on a file includes it in this project only.
+Select the model. When its manifest marks files as optional, the **Optional files** section of the **Overview** tab lists them with their sizes. Turning on a file writes it to the project manifest.
 
-AI Model Hub stores optional-file choices and changed import settings in `ProjectSettings/Doji.AI.ModelHubSettings.asset`. Commit that file so your team gets the same files and the same converted models.
+AI Model Hub writes the optional models and files the project uses to the project manifest, `ProjectSettings/Packages/tools.doji.model-hub/model-hub-manifest.json`, and changed import settings to `ProjectSettings/Doji.AI.ModelHubSettings.asset`. Commit both files so your team gets the same files and the same converted models.
 
 Optional files that are off do not count for status, download, conversion, builds, or startup prompts. Optional files that are on count like any other selected file.
 
@@ -39,7 +39,7 @@ Use the setup prompt, the action button of a model in Model Hub, the **Download 
 - `Download`: download the selected files into the shared cache, then convert the ONNX files.
 - `Convert`: the files are already downloaded; convert the ONNX files to Sentis.
 - `Update`: download newly selected files, then convert them.
-- `Choose Files`: turn on at least one optional file first.
+- `Choose Files`: add at least one optional file first.
 
 Downloads and conversions wait for one of these actions, because they cost network, disk, CPU, and memory. A model whose files are downloaded and whose converted models already exist, for example from another project on this machine, needs no action: AI Model Hub sets it up by itself.
 

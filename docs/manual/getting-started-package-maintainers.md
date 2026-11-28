@@ -81,7 +81,7 @@ Mark a selected file as optional when the package can work with more than one mo
 }
 ```
 
-The `optional` flag does not mean "download if present." It means "show this selected repo file as project-selectable." Until the project enables an optional file, AI Model Hub ignores that file for status, download, import, runtime registry output, and startup prompts.
+The `optional` flag does not mean "download if present." It means "offer this file to projects." A project uses it when its project manifest lists it, which the Model Hub window and `model_hub_add` write. Until then, AI Model Hub ignores that file for status, download, import, runtime registry output, and startup prompts.
 
 If every model file in a dependency is optional, Model Hub shows `Choose files` until the project turns on at least one.
 

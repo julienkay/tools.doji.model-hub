@@ -9,7 +9,7 @@ namespace Doji.AI.ModelHub.Editor.Tests
     /// <summary>
     /// Remembers which files exist in the project's generated AI Model Hub folders before a test, and on dispose deletes
     /// only the files and folders the test added. Models a maintainer imported into the companion project survive
-    /// test runs. Use <see cref="ProjectSettings.PushEmptyProjectOverrides"/> to isolate optional-file selections and
+    /// test runs. Use <see cref="ProjectSettings.PushEmptyProjectOverrides"/> to isolate
     /// conversion overrides.
     /// </summary>
     public sealed class TestProjectStateScope : IDisposable

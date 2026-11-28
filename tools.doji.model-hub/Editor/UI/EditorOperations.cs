@@ -62,7 +62,7 @@ namespace Doji.AI.ModelHub.Editor
             if (item.IsNotEnabled)
             {
                 UnityEngine.Debug.LogWarning(
-                    $"AI Model Hub: '{item.Repository}' is an optional model that this project has not enabled. Enable it first.");
+                    $"AI Model Hub: '{item.Repository}' is an optional model that this project does not use. Add it first.");
                 return;
             }
 
@@ -89,7 +89,7 @@ namespace Doji.AI.ModelHub.Editor
             var changes = (dependencies ?? Enumerable.Empty<DiscoveredModelDependency>())
                 .Where(dependency => dependency != null && dependency.IsOptionalModel)
                 .Where(dependency => source.SetModelEnabled(dependency, isEnabled))
-                .Select(dependency => $"{(isEnabled ? "Enabled" : "Disabled")} optional model '{dependency.Repository}' for {dependency.PackageId}.")
+                .Select(dependency => $"{(isEnabled ? "Added" : "Removed")} the optional model '{dependency.Repository}' of {dependency.PackageId} {(isEnabled ? "to" : "from")} the project manifest.")
                 .ToArray();
             if (changes.Length > 0)
             {
@@ -207,7 +207,7 @@ namespace Doji.AI.ModelHub.Editor
             builder.AppendLine($"Failed models: {report.FailedCount}");
             if (report.NotEnabledCount > 0)
             {
-                builder.AppendLine($"Optional models not enabled: {report.NotEnabledCount}");
+                builder.AppendLine($"Optional models available: {report.NotEnabledCount}");
             }
 
             builder.AppendLine($"Manifest errors: {report.DiscoveryIssues.Count}");

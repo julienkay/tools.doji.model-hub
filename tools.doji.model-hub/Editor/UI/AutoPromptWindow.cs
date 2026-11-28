@@ -341,7 +341,7 @@ namespace Doji.AI.ModelHub.Editor
                 var model = models[index];
                 var toggle = new Toggle { value = _checkedOptional.Contains(model.Repository) };
                 toggle.AddToClassList("sp-model__toggle");
-                toggle.tooltip = "Enable this optional model in the project's settings and download it with the others.";
+                toggle.tooltip = "Add this optional model to the project manifest and download it with the others.";
                 toggle.RegisterValueChangedCallback(change =>
                 {
                     if (change.newValue)
@@ -632,11 +632,11 @@ namespace Doji.AI.ModelHub.Editor
             ModelLink licenseLink)
         {
             var model = BuildOptionalEntry(repository, owners, manifestPaths, pendingDownloadBytes, willConvert, licenseLink);
-            // Name what enabling does, like the setup prompt does for required models. With nothing to download or
-            // convert, enabling only adds the model to the project.
+            // Name what adding does, like the setup prompt does for required models. With nothing to download or
+            // convert, adding only writes the model to the project manifest.
             var (label, tooltip, _) = model.NeedsDownload || model.WillConvert
                 ? BuildPrimaryAction(new[] { model })
-                : ("Enable", "Use the model in this project.", PromptPrimaryAction.EnableOptionalModel);
+                : ("Add to Project", "Add the model to the project manifest.", PromptPrimaryAction.EnableOptionalModel);
             return new PromptViewModel(
                 "Use an optional AI model?",
                 OptionalModelPrompt.BuildMessage(repository),

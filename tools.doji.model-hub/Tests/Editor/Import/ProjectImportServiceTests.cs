@@ -500,51 +500,6 @@ namespace Doji.AI.ModelHub.Editor.Tests
         }
 
         /// <summary>
-        /// Verifies project optional selection source stores an owner-scoped entry in Project Settings and returns only
-        /// files the manifest still declares.
-        /// </summary>
-        [Test]
-        public void ProjectOptionalFileSelectionSource_SetEnabledOptionalFiles_StoresEntry()
-        {
-            var source = new ProjectOptionalFileSelectionSource();
-
-            source.SetEnabledOptionalFiles(
-                "tools.doji.test",
-                "doji/test-model",
-                new[] { "model_q4.onnx" });
-
-            Assert.That(
-                ProjectSettings.instance.GetEnabledOptionalFiles("tools.doji.test", "doji/test-model"),
-                Is.EqualTo(new[] { "model_q4.onnx" }));
-            Assert.That(
-                source.GetEnabledOptionalFiles("tools.doji.test", "doji/test-model", new[] { "model_q4.onnx", "model_fp16.onnx" }),
-                Is.EqualTo(new[] { "model_q4.onnx" }));
-            Assert.That(
-                source.GetEnabledOptionalFiles("tools.doji.test", "doji/test-model", new[] { "model_fp16.onnx" }),
-                Is.Empty);
-        }
-
-        /// <summary>
-        /// Verifies clearing enabled optional files removes the project-owned entry instead of storing an empty override.
-        /// </summary>
-        [Test]
-        public void ProjectOptionalFileSelectionSource_SetEnabledOptionalFiles_RemovesEntryWhenSelectionCleared()
-        {
-            var source = new ProjectOptionalFileSelectionSource();
-            source.SetEnabledOptionalFiles(
-                "tools.doji.test",
-                "doji/test-model",
-                new[] { "model_q4.onnx" });
-
-            source.SetEnabledOptionalFiles(
-                "tools.doji.test",
-                "doji/test-model",
-                Array.Empty<string>());
-
-            Assert.That(ProjectSettings.instance.GetEnabledOptionalFiles("tools.doji.test", "doji/test-model"), Is.Empty);
-        }
-
-        /// <summary>
         /// Verifies pending conversions list the selected ONNX files without a converted model in the store, and that
         /// one conversion serves every later lookup with the same etag, converter, and settings.
         /// </summary>

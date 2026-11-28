@@ -7,8 +7,8 @@ using UnityEngine;
 namespace Doji.AI.ModelHub.Editor
 {
     /// <summary>
-    /// Stores project-scoped editor configuration: build delivery, enabled optional models, optional-file selections,
-    /// and conversion overrides. Installed package manifests stay unchanged; the project's choices live here.
+    /// Stores project-scoped editor configuration: build delivery and conversion overrides. The optional models and
+    /// files a project uses are in its project manifest, not here.
     /// </summary>
     [FilePath("ProjectSettings/Doji.AI.ModelHubSettings.asset", FilePathAttribute.Location.ProjectFolder)]
     internal sealed class ProjectSettings : ScriptableSingleton<ProjectSettings>
@@ -25,6 +25,7 @@ namespace Doji.AI.ModelHub.Editor
         [SerializeField]
         private List<DeliveryOverride> _deliveryOverrides = new();
 
+        // Earlier versions stored the optional models and files a project uses here. Read once by the migration.
         [SerializeField]
         private List<OptionalModelSelection> _enabledOptionalModels = new();
 
@@ -32,99 +33,36 @@ namespace Doji.AI.ModelHub.Editor
         private List<OptionalFileSelection> _optionalFileSelections = new();
 
         [SerializeField]
+        private bool _optionalSelectionsMigrated;
+
+        [SerializeField]
         private List<ConversionOverride> _conversionOverrides = new();
 
         /// <summary>
-        /// Whether this project enabled one manifest owner's optional model.
+        /// Returns the optional models and files that earlier versions stored here, and clears them. The migration
+        /// writes them to the project manifest, which is now the only record.
         /// </summary>
-        public bool IsOptionalModelEnabled(string ownerId, string modelId)
+        internal (IReadOnlyList<(string OwnerId, string ModelId)> Models, IReadOnlyList<(string OwnerId, string ModelId, string[] Files)> Files) TakeLegacyOptionalSelections()
         {
-            return FindModelSelection(ownerId, modelId) != null;
-        }
-
-        /// <summary>
-        /// Enables or disables one manifest owner's optional model for this project. Returns false when nothing changed.
-        /// </summary>
-        public bool SetOptionalModelEnabled(string ownerId, string modelId, bool isEnabled)
-        {
-            var entry = FindModelSelection(ownerId, modelId);
-            if ((entry != null) == isEnabled)
-            {
-                return false;
-            }
-
-            _enabledOptionalModels ??= new List<OptionalModelSelection>();
-            if (isEnabled)
-            {
-                _enabledOptionalModels.Add(new OptionalModelSelection { ownerId = ownerId, modelId = modelId });
-                _enabledOptionalModels.Sort((left, right) =>
-                {
-                    var byOwner = string.CompareOrdinal(left.ownerId, right.ownerId);
-                    return byOwner != 0 ? byOwner : string.CompareOrdinal(left.modelId, right.modelId);
-                });
-            }
-            else
-            {
-                _enabledOptionalModels.Remove(entry);
-            }
-
+            var models = (_enabledOptionalModels ?? new List<OptionalModelSelection>())
+                .Where(item => item != null && !string.IsNullOrWhiteSpace(item.modelId))
+                .Select(item => (item.ownerId, item.modelId))
+                .ToArray();
+            var files = (_optionalFileSelections ?? new List<OptionalFileSelection>())
+                .Where(item => item != null && !string.IsNullOrWhiteSpace(item.modelId) && item.enabledFiles?.Count > 0)
+                .Select(item => (item.ownerId, item.modelId, item.enabledFiles.ToArray()))
+                .ToArray();
+            _enabledOptionalModels = new List<OptionalModelSelection>();
+            _optionalFileSelections = new List<OptionalFileSelection>();
+            _optionalSelectionsMigrated = true;
             Save(true);
-            return true;
+            return (models, files);
         }
 
         /// <summary>
-        /// Returns the optional files this project turned on for one manifest owner's model, sorted. Empty when the
-        /// project turned none on.
+        /// Whether the migration of the optional selections to the project manifest ran in this project.
         /// </summary>
-        public string[] GetEnabledOptionalFiles(string ownerId, string modelId)
-        {
-            var entry = FindSelection(ownerId, modelId);
-            return entry?.enabledFiles?.ToArray() ?? Array.Empty<string>();
-        }
-
-        /// <summary>
-        /// Stores the optional files this project turns on for one manifest owner's model. An empty list removes the
-        /// entry.
-        /// </summary>
-        public void SetEnabledOptionalFiles(string ownerId, string modelId, IEnumerable<string> enabledFiles)
-        {
-            var files = (enabledFiles ?? Array.Empty<string>())
-                .Where(path => !string.IsNullOrWhiteSpace(path))
-                .Distinct(StringComparer.Ordinal)
-                .OrderBy(path => path, StringComparer.Ordinal)
-                .ToList();
-            var entry = FindSelection(ownerId, modelId);
-            if (files.Count == 0)
-            {
-                if (entry != null)
-                {
-                    _optionalFileSelections.Remove(entry);
-                    Save(true);
-                }
-
-                return;
-            }
-
-            if (entry != null && entry.enabledFiles != null && entry.enabledFiles.SequenceEqual(files, StringComparer.Ordinal))
-            {
-                return;
-            }
-
-            if (entry == null)
-            {
-                _optionalFileSelections ??= new List<OptionalFileSelection>();
-                _optionalFileSelections.Add(new OptionalFileSelection { ownerId = ownerId, modelId = modelId });
-                _optionalFileSelections.Sort((left, right) =>
-                {
-                    var byOwner = string.CompareOrdinal(left.ownerId, right.ownerId);
-                    return byOwner != 0 ? byOwner : string.CompareOrdinal(left.modelId, right.modelId);
-                });
-                entry = FindSelection(ownerId, modelId);
-            }
-
-            entry.enabledFiles = files;
-            Save(true);
-        }
+        internal bool OptionalSelectionsMigrated => _optionalSelectionsMigrated;
 
         /// <summary>
         /// Returns a copy of this project's conversion override for one repository file, or null when it has none.
@@ -176,40 +114,19 @@ namespace Doji.AI.ModelHub.Editor
         }
 
         /// <summary>
-        /// Starts a test scope without enabled optional models, optional-file selections, or conversion overrides.
+        /// Starts a test scope without conversion overrides.
         /// Disposing it restores the project's own entries and writes them back to disk.
         /// </summary>
         internal static IDisposable PushEmptyProjectOverrides()
         {
             var settings = instance;
-            var saved = (
-                Models: settings._enabledOptionalModels,
-                Selections: settings._optionalFileSelections,
-                Conversions: settings._conversionOverrides);
-            settings._enabledOptionalModels = new List<OptionalModelSelection>();
-            settings._optionalFileSelections = new List<OptionalFileSelection>();
+            var saved = settings._conversionOverrides;
             settings._conversionOverrides = new List<ConversionOverride>();
             return new RestoreProjectOverrides(() =>
             {
-                settings._enabledOptionalModels = saved.Models;
-                settings._optionalFileSelections = saved.Selections;
-                settings._conversionOverrides = saved.Conversions;
+                settings._conversionOverrides = saved;
                 settings.Save(true);
             });
-        }
-
-        private OptionalModelSelection FindModelSelection(string ownerId, string modelId)
-        {
-            return _enabledOptionalModels?.FirstOrDefault(item =>
-                string.Equals(item?.ownerId, ownerId, StringComparison.Ordinal) &&
-                string.Equals(item?.modelId, modelId, StringComparison.Ordinal));
-        }
-
-        private OptionalFileSelection FindSelection(string ownerId, string modelId)
-        {
-            return _optionalFileSelections?.FirstOrDefault(item =>
-                string.Equals(item?.ownerId, ownerId, StringComparison.Ordinal) &&
-                string.Equals(item?.modelId, modelId, StringComparison.Ordinal));
         }
 
         private ConversionOverride FindConversionOverride(string repository, string repoPath)

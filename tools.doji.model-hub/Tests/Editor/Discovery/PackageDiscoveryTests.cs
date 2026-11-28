@@ -466,59 +466,6 @@ namespace Doji.AI.ModelHub.Editor.Tests
         }
 
         /// <summary>
-        /// Verifies editor discovery applies owner-scoped optional file selections without leaking them to sibling owners.
-        /// </summary>
-        [Test]
-        public void ApplyProjectOptionalSelections_UsesOwnerScopedOverrides()
-        {
-            var firstDependency = new DiscoveredModelDependency(
-                "tools.doji.first",
-                "First Package",
-                "1.0.0",
-                "/tmp/tools.doji.first",
-                "/tmp/tools.doji.first/model-hub-manifest.json",
-                new ModelDependencyDefinition(
-                    "doji/test-model",
-                    "main",
-                    new[]
-                    {
-                        new ModelDependencyFileDefinition("model.onnx", true),
-                        new ModelDependencyFileDefinition("model_q4.onnx", true)
-                    }));
-            var secondDependency = new DiscoveredModelDependency(
-                "tools.doji.second",
-                "Second Package",
-                "1.0.0",
-                "/tmp/tools.doji.second",
-                "/tmp/tools.doji.second/model-hub-manifest.json",
-                new ModelDependencyDefinition(
-                    "doji/test-model",
-                    "main",
-                    new[]
-                    {
-                        new ModelDependencyFileDefinition("model.onnx", true),
-                        new ModelDependencyFileDefinition("model_q4.onnx", true)
-                    }));
-            var report = new DiscoveryReport(
-                new[] { firstDependency, secondDependency },
-                Array.Empty<ManifestDiscoveryIssue>());
-            var selectionSource = new FakeProjectOptionalFileSelectionSource(
-                ("tools.doji.first", "doji/test-model", new[] { "model_q4.onnx" }));
-
-            var resolved = EditorManifestDiscovery.ApplyProjectOptionalSelections(report, selectionSource);
-
-            Assert.That(resolved.Dependencies.Count, Is.EqualTo(2));
-
-            var firstResolved = resolved.Dependencies.Single(dependency => dependency.PackageId == "tools.doji.first");
-            Assert.That(firstResolved.SelectedFiles, Is.EqualTo(new[] { "model_q4.onnx" }));
-            Assert.That(firstResolved.GetEnabledOptionalRepoPaths(), Is.EqualTo(new[] { "model_q4.onnx" }));
-
-            var secondResolved = resolved.Dependencies.Single(dependency => dependency.PackageId == "tools.doji.second");
-            Assert.That(secondResolved.SelectedFiles, Is.Empty);
-            Assert.That(secondResolved.GetEnabledOptionalRepoPaths(), Is.Empty);
-        }
-
-        /// <summary>
         /// Verifies central revision normalization preserves explicit text while still resolving omitted revisions to `main`.
         /// </summary>
         [Test]
@@ -1034,37 +981,6 @@ namespace Doji.AI.ModelHub.Editor.Tests
             Assert.That(assetLabel, Is.Not.EqualTo(settingsLabel));
             Assert.That(guidAssetLabel, Is.Not.EqualTo(settingsLabel));
             Assert.That(packageLabel, Is.EqualTo("com.some.package"));
-        }
-
-        private sealed class FakeProjectOptionalFileSelectionSource : IProjectOptionalFileSelectionSource
-        {
-            private readonly (string ownerId, string modelId, string[] enabledOptionalFiles)[] _entries;
-
-            public FakeProjectOptionalFileSelectionSource(params (string ownerId, string modelId, string[] enabledOptionalFiles)[] entries)
-            {
-                _entries = entries ?? Array.Empty<(string ownerId, string modelId, string[] enabledOptionalFiles)>();
-            }
-
-            public bool IsModelEnabled(string ownerId, string modelId)
-            {
-                return false;
-            }
-
-            public void SetModelEnabled(string ownerId, string modelId, bool isEnabled)
-            {
-            }
-
-            public string[] GetEnabledOptionalFiles(string ownerId, string modelId, IReadOnlyList<string> declaredOptionalFiles)
-            {
-                var entry = _entries.FirstOrDefault(item =>
-                    string.Equals(item.ownerId, ownerId, StringComparison.Ordinal) &&
-                    string.Equals(item.modelId, modelId, StringComparison.Ordinal));
-                return entry.enabledOptionalFiles ?? Array.Empty<string>();
-            }
-
-            public void SetEnabledOptionalFiles(string ownerId, string modelId, IReadOnlyList<string> enabledOptionalFiles)
-            {
-            }
         }
     }
 }

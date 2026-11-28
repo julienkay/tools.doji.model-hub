@@ -225,15 +225,15 @@ namespace Doji.AI.ModelHub
             if (enabledNow)
             {
                 return new InvalidOperationException(
-                    $"AI Model Hub enabled the optional model '{repoId}' and started its download. Load it again when the download finishes, or use Hub.LoadModelAsync, which waits for it.");
+                    $"AI Model Hub added the optional model '{repoId}' to the project manifest and started its download. Load it again when the download finishes, or use Hub.LoadModelAsync, which waits for it.");
             }
 
             var owner = packageId == null ? string.Empty : $" of package '{packageId}'";
             var rebuild = Application.isEditor ? string.Empty : " Then build the player again.";
             return new InvalidOperationException(
-                $"AI Model Hub model '{repoId}'{owner} is optional, and this project has not enabled it, so builds do not include it. " +
-                $"Enable it in the Editor: Window > AI Model Hub, select it under Available, and click Enable, " +
-                $"or run `unity command model_hub_set_model --repo {repoId} --enabled true` and then `model_hub_sync --repo {repoId}`.{rebuild}");
+                $"AI Model Hub model '{repoId}'{owner} is optional, and this project does not use it, so builds do not include it. " +
+                $"Add it in the Editor: Window > AI Model Hub, select it under Available, and click Add, " +
+                $"or run `unity command model_hub_add --repo {repoId}` and then `model_hub_sync --repo {repoId}`.{rebuild}");
         }
 
         public static (RuntimePackageEntry Package, RuntimeModelEntry Model, RuntimeDataFile File) FindDataFile(

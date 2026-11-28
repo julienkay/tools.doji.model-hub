@@ -44,7 +44,7 @@ Use `ProjectManifestAsset` when model dependencies need to ship through non-pack
 - `optional`: `true` makes the whole model opt-in. See [Optional Models](#optional-models). Omitted or `false` means the project always uses the model.
 - `files`: optional exact repo-relative file objects. Omit this field to require every file of the model. If present, each entry has `path`, and optionally `optional`, `label`, and `conversion`.
 - `files[].path`: exact repo-relative file path.
-- `files[].optional`: `true` when the project owner may enable that file before download or import. Omitted or `false` means the file is always required once the manifest entry is present.
+- `files[].optional`: `true` when the file is offered to projects, which use it only when they add it. Omitted or `false` means the file is always required once the manifest entry is present. Use it in package manifests; a project lists the files it uses.
 - `files[].label`: optional name for a model file in model pickers, such as the `[HubModel]` Inspector dropdown and `HubModelFile.DisplayName`. For example `"Small (63 MB)"`. Leading and trailing spaces are removed, and an empty label counts as none.
 - `files[].conversion`: optional conversion settings for an `.onnx` file. See [Conversion Settings](#conversion-settings).
 
@@ -163,13 +163,13 @@ Set `files[].optional` when package authors want project-owned pre-download choi
 
 Required and optional are both part of the manifest's explicit file scope. The `optional` flag means "show this selected repo file as project-selectable."
 
-Until the project enables an optional file, AI Model Hub ignores that file for status, download, import, builds, and startup prompts. After the project enables it, the file behaves like any other selected file, and a missing download or conversion requires action.
+Until the project adds an optional file, AI Model Hub ignores that file for status, download, import, builds, and startup prompts. After the project adds it, the file behaves like any other selected file, and a missing download or conversion requires action.
 
-If a dependency declares only optional model files and none are enabled yet, AI Model Hub shows `Choose files` in Model Hub instead of downloading every file of the model. That state does not open the startup auto prompt by itself.
+If a dependency declares only optional model files and the project uses none yet, AI Model Hub shows `Choose files` in Model Hub instead of downloading every file of the model. That state does not open the startup auto prompt by itself.
 
 ## Optional Models
 
-Set `optional` on a model entry when a package or project declares a model that not every project needs, for example a large model for one feature.
+Set `optional` on a model entry when a package declares a model that not every project needs, for example a large model for one feature.
 
 ```json
 {
@@ -187,16 +187,34 @@ Set `optional` on a model entry when a package or project declares a model that 
 }
 ```
 
-Until the project enables it, an optional model is declared, but AI Model Hub does not download, convert, or bundle it:
+Until the project adds it, an optional model is declared, but AI Model Hub does not download, convert, or bundle it:
 
-- Model Hub lists it in the **Available** group, with its download size and license, and status **Not enabled**. **Enable** enables it and downloads it. **Disable** on an enabled optional model turns it off again; downloaded files stay in the cache.
+- Model Hub lists it in the **Available** group, with its download size and license, and status **Available**. **Add** adds it to the project and downloads it. **Remove** on an optional model the project uses removes it again; downloaded files stay in the cache.
 - `model_hub_status` reports the state `NotEnabled`, and `model_hub_sync` skips the model with the reason `not_enabled`. It is not an error and does not open the setup prompt.
 - It takes no part in revision checks, so another manifest can request another revision of the same model.
-- Builds do not include it. Loading one of its files in a player or in batch mode throws an error that names the model and how to enable it. In the Editor, AI Model Hub asks whether to enable and download it, with its size; `Hub.LoadModelAsync` then waits for the download.
+- Builds do not include it. Loading one of its files in a player or in batch mode throws an error that names the model and how to add it. In the Editor, AI Model Hub asks whether to add and download it, with its size; `Hub.LoadModelAsync` then waits for the download.
 
-When the project enables the model, its required files are selected and it behaves like any other model. Optional files inside it keep their meaning: the project turns them on in the **Files** tab.
+When the project adds the model, its required files are selected and it behaves like any other model. Optional files inside it keep their meaning: the project adds them in the **Files** tab.
 
-The project's choice is stored per manifest owner in `ProjectSettings/Doji.AI.ModelHubSettings.asset`, with the optional-file choices. Commit that file so that builds include the same models on every machine. From the command line, use `model_hub_set_model --repo <id> --enabled true|false`.
+### How a project uses optional models and files
+
+The project manifest, `ProjectSettings/Packages/tools.doji.model-hub/model-hub-manifest.json`, records what the project uses. Adding an optional model writes an entry with its id; adding an optional file writes the entry with that file:
+
+```json
+{
+  "version": 1,
+  "models": [
+    { "id": "stabilityai/sd-turbo" },
+    { "id": "Intel/midas", "files": [ { "path": "onnx/dpt_swin2_tiny_256.onnx" } ] }
+  ]
+}
+```
+
+A project entry for a model that a package declares uses the package's optional model, and the optional files it lists, for every package that declares them. It does not need a `revision`: it follows the packages. Files the entry lists that no package declares are a dependency of the project itself. Commit the project manifest so that builds include the same models on every machine. From the command line, use `model_hub_add` and `model_hub_remove`.
+
+`optional` is for package manifests. A project uses every model its manifest lists, so `"optional": true` in the project manifest is reported as a manifest issue, and the entry is not used.
+
+Earlier versions stored these choices in `ProjectSettings/Doji.AI.ModelHubSettings.asset`. AI Model Hub moves them to the project manifest once, when the project opens, and logs each change to the Console.
 
 ## Conversion Settings
 

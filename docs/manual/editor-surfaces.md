@@ -41,7 +41,7 @@ The details pane shows the status and the next action for the selected model.
 | Setting up | The files are downloaded and every converted model exists. AI Model Hub finishes the setup by itself; the status shows only for a moment. | **Finish** does it now. |
 | Update needed | More files are selected than were downloaded, or AI Model Hub needs the model's file list to check a download made by another tool. | **Update** downloads the missing files, then converts the ONNX files. |
 | Needs repair | The download cache on disk is damaged, for example a revision file that cannot be read. | **Repair** downloads the files again. The button shows the download size when it is known. |
-| Choose files | All model files of this dependency are optional, and none is turned on. | **Choose Files** points to the optional files list. |
+| Choose files | All model files of this dependency are optional, and the project uses none. | **Choose Files** points to the optional files list. |
 | Error | The setup failed, or the file selection is invalid, for example a dependency on all files of a model with both ONNX and Sentis files. The details explain why. | **Try Again** |
 | Conflict | Manifests request different revisions of the same model. | None. Change the manifests so they use one revision. |
 
@@ -68,9 +68,9 @@ More actions:
 
 ### Overview tab
 
-The **Optional files** section appears when a manifest marks files as optional. Turn on the files this project needs. AI Model Hub stores the choice in this project only, in `ProjectSettings/Doji.AI.ModelHubSettings.asset`. Commit that file so your team gets the same files.
+The **Optional files** section appears when a manifest marks files as optional. Turn on the files this project needs. AI Model Hub writes them to the project manifest, `ProjectSettings/Packages/tools.doji.model-hub/model-hub-manifest.json`. Commit that file so your team gets the same files.
 
-The choice is stored per manifest and model, so different packages can turn on different files of the same model. Files that are off are not downloaded, converted, or counted in status.
+A file the project manifest lists is used for every package that declares it optional. Files that are off are not downloaded, converted, or counted in status.
 
 **Details** shows the model id, the revision and resolved commit, how many of the model's files are selected, the download size, and:
 
@@ -174,7 +174,7 @@ The text above the list says what the button costs: the download into the shared
 - **Open Model Hub** opens Model Hub without starting anything.
 - **Later** closes the prompt.
 
-Models whose files are downloaded and whose converted models exist do not open the prompt: AI Model Hub sets them up by itself. Models that only have optional files and none turned on do not open it either. When the only problem is a revision conflict, the prompt offers **Open Model Hub** instead.
+Models whose files are downloaded and whose converted models exist do not open the prompt: AI Model Hub sets them up by itself. Models that only have optional files, of which the project uses none, do not open it either. When the only problem is a revision conflict, the prompt offers **Open Model Hub** instead.
 
 ## Project Settings
 
@@ -230,7 +230,7 @@ If AI Model Hub already knows that a model id does not exist on Hugging Face, Mo
 The file picker lists the model's files at the selected revision, with their sizes:
 
 - Check the files the manifest needs. With nothing checked, the manifest uses every file of the model.
-- **Optional** appears on checked files. Optional files are off until a project turns them on in Model Hub.
+- **Optional** appears on checked files. Optional files are off until a project adds them in Model Hub.
 - **Label** appears on checked model files. Model pickers show it instead of the path, for example `MiDaS v2.1 Small (63 MB)`.
 - Filter with the search field, or show **All**, **Models** (`.onnx` and `.sentis` files), or **Selected** files.
 - The footer shows the number of files, how many are optional, and their total size. **Use All Files** clears the selection.

@@ -67,11 +67,11 @@ namespace Doji.AI.ModelHub.Editor
             {
                 return new ModelStatus(
                     ModelStatusKind.NotEnabled,
-                    "Not enabled",
-                    "Optional model. This project does not use it yet, and builds do not include it. Enable it to use it.",
+                    "Available",
+                    "Optional model of a package. This project does not use it yet, and builds do not include it. Add it to use it.",
                     UiTone.Neutral,
                     ModelActionKind.EnableModel,
-                    "Enable");
+                    "Add");
             }
 
             if (item.HasRevisionConflict)

@@ -83,7 +83,7 @@ namespace Doji.AI.ModelHub.Editor
                 return Missing(
                     dependency,
                     DependencyReasonCode.SelectionRequired,
-                    "Every model file is optional, and none is turned on. Turn one on in the Files tab.",
+                    "Every model file is optional, and the project uses none. Add one in the Files tab.",
                     revisionRefPath,
                     null,
                     null,
@@ -600,7 +600,7 @@ namespace Doji.AI.ModelHub.Editor
                 DependencyState.NotEnabled,
                 DependencyReasonCode.NotEnabled,
                 $"Optional model. This project does not use it yet, so AI Model Hub does not set it up or bundle it. " +
-                $"Enable it in Window > AI Model Hub, or run model_hub_set_model --repo {dependency.Repository} --enabled true.",
+                $"Add it in Window > AI Model Hub, or run model_hub_add --repo {dependency.Repository}.",
                 revisionRefPath,
                 null,
                 null,

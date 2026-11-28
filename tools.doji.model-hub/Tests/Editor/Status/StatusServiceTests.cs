@@ -130,7 +130,7 @@ namespace Doji.AI.ModelHub.Editor.Tests
 
             Assert.That(report.MissingCount, Is.EqualTo(1));
             Assert.That(report.DependencyStatuses[0].ReasonCode, Is.EqualTo(DependencyReasonCode.SelectionRequired));
-            Assert.That(report.DependencyStatuses[0].MaintainerMessage, Is.EqualTo("Every model file is optional, and none is turned on. Turn one on in the Files tab."));
+            Assert.That(report.DependencyStatuses[0].MaintainerMessage, Is.EqualTo("Every model file is optional, and the project uses none. Add one in the Files tab."));
         }
 
         /// <summary>
@@ -643,7 +643,7 @@ namespace Doji.AI.ModelHub.Editor.Tests
             Assert.That(plan.Any(entry => entry.IsPending), Is.False);
             Assert.That(message, Does.StartWith("AI Model Hub: nothing to sync."));
             Assert.That(message, Does.Contain("doji/ready-model: ready."));
-            Assert.That(message, Does.Contain("doji/selection-model: no optional model file is turned on."));
+            Assert.That(message, Does.Contain("doji/selection-model: the project uses none of its optional model files."));
             Assert.That(BackgroundSyncManager.BuildNothingToSyncMessage(Array.Empty<SyncPlanEntry>()), Does.Contain("No manifest declares a model"));
         }
 

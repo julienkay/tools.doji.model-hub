@@ -1,7 +1,9 @@
 # Models the code asks for (proposal)
 
-Status: proposed, not built. Reviewed against the code on 2026-11-28 (see [Review](#review)). When it ships, move
-what stays true into the other documents and delete this one.
+Status: partly built. [Remove "enabled"](#remove-enabled) is built: the project manifest records what a project
+uses, and the user and internal docs describe it. The load prompt, `HubRequest`, `Hub.FromPretrained(path)`, the
+hidden revisions and the **Update** button are not built yet. When all of it ships, move what stays true into the
+other documents and delete this one.
 
 A developer pastes a loading snippet, for example from a package README:
 
@@ -210,15 +212,11 @@ Proposal: **"optional" stays, "enabled" goes.**
 
 ### Lookup by repository
 
-When the project manifest lists an optional file of `tools.doji.midas`, the file belongs to the project owner, not
-to the package. Today `RuntimeRegistry.TryFind` filters by package id when one is given, so
-`Hub.LoadModel("tools.doji.midas", ...)` (`HubModelLoader`, `PretrainedModel`, MobileSAM) would not find it.
-
-So the runtime registry finds a file by repository and path only. Every file the project uses is there for every
-caller. The package id stays for `Hub.GetModelFiles(packageId)` (the files the project uses of the repositories that
-package declares) and for error messages. This also fixes a bug of today: `Hub.FromPretrained(repoId)` without a
-package returns the first owner's entry, so diffusers' `ModelRepository` misses a file that another owner of the same
-repository selected.
+Built differently from the first draft, which merged the runtime registry by repository. Discovery
+(`EditorManifestDiscovery.ApplyProjectManifestUse`) attributes a project manifest entry to the packages that
+declare its repository: each package's dependency gets the optional model and the optional files the entry lists.
+So `RuntimeRegistry.TryFind(packageId, ...)` finds them as before, and the package id filter stays. Files the entry
+lists that no package declares stay a dependency of the project.
 
 ### Revisions
 
@@ -257,42 +255,34 @@ The manifest key stays `optional`, and the UI keeps saying **available**. Cargo 
 meaning (off until the consumer turns it on), the key ships today, and "advertised" does not say that nothing
 downloads until the project adds it.
 
-### What is deleted and what is added
+### What was deleted and what was added
 
 Deleted:
 
-- `ProjectSettings`: `_enabledOptionalModels`, `_optionalFileSelections` and their accessors
-- `IProjectOptionalFileSelectionSource`, `ProjectOptionalFileSelectionSource`, `OptionalModelSelection`,
-  `OptionalFileSelection`, `EditorManifestDiscovery.ApplyProjectOptionalSelections`
-- `DiscoveredModelDependency.IsEnabled`, `IsNotEnabled`, `GetSelectedRepoPathsWhenEnabled`, the enabled-files
-  argument. A dependency selects its required files, or the whole repository
-- `DependencyState.NotEnabled`, `DependencyReasonCode.NotEnabled`, `SyncSkipReason.NotEnabled` (`not_enabled`),
-  `DependencyState.SelectionRequired` (`selection_required`) and the **Choose Files** action: a package entry whose
-  files are all optional has nothing to sync and shows as available
-- `RuntimeRegistry.notEnabledModels`, `RuntimeNotEnabledModel`, `IsNotEnabled`, `CreateNotEnabledException`, the
-  package-id filter of `TryFind` / `TryFindDataFile` (registry version 3)
-- `model_hub_set_model --enabled`, `model_hub_set_file --enabled`, `ModelHubBatch.SetModel`, and the "enabled" field
-  of CLI status
-- the optional-file selections isolation in the test scope (`testing.md`)
+- the `ProjectSettings` accessors of `_enabledOptionalModels` and `_optionalFileSelections`. The fields stay,
+  read once by `OptionalSelectionMigration`
+- `EditorManifestDiscovery.ApplyProjectOptionalSelections`
+- `model_hub_set_model`, `model_hub_set_file --enabled`, `ModelHubBatch.SetModel` and its `-modelHubOwner`
+- the optional-file selections isolation in the test scope
+
+Kept, against the first draft:
+
+- `DiscoveredModelDependency.IsEnabled`, `DependencyState.NotEnabled`, `SyncSkipReason.NotEnabled`
+  (`not_enabled`) and `RuntimeRegistry.notEnabledModels`: discovery sets them from the project manifest, and the
+  load error still needs them
+- `DependencyState.SelectionRequired` and **Choose Files**: a package entry whose files are all optional still
+  asks the project to pick one
+- `IProjectOptionalFileSelectionSource` and its extensions, now writing the project manifest
+  (`ProjectOptionalFileSelectionSource.WriteModel`, `WriteOptionalFiles`)
 
 Added:
 
-- project manifest edits: add files to an entry and remove them (`ProjectSettingsModelManifestStore` adds whole
-  entries today)
-- the revision rule above
-- the load prompt for row 2 and row 3 (a generalization of `OptionalModelPrompt`), with the Hub API lookup of an
-  unlisted repository
-- `HubRequest` (`Files` and `Select`) and `Hub.EnsureAvailableAsync(params HubRequest[])` with its sync form, in
-  place of today's `EnsureAvailableAsync(packageId, repoId)`
-- `Hub.FromPretrained(path)` over a local folder
-- `model_hub_add --repo <id> [--path <path> ...]` and `model_hub_remove --repo <id> [--path <path> ...]`, and
-  `ModelHubBatch.AddModel` in place of `SetModel`
-- the **Update** button; revision fields and rows leave the UI
-- the migration
-
-Net: one stored state, five status and skip codes, one registry field, two CLI flags and a selection interface go.
-One manifest edit, one revision rule and one generalized prompt come. Every user has one concept fewer: a project
-uses what its packages require plus what its project manifest lists.
+- `EditorManifestDiscovery.ApplyProjectManifestUse`, `DiscoveredModelDependency.DeclaredRevision`, the revision
+  rule, and the issue for `optional` in a project manifest
+- `model_hub_add --repo <id> [--path <path>]`, `model_hub_remove`, `ModelHubBatch.Add` and `Remove`
+- `OptionalSelectionMigration`
+- not yet: the load prompt for row 2 and row 3, `HubRequest` and `Hub.EnsureAvailableAsync(params HubRequest[])`,
+  `Hub.FromPretrained(path)`, the **Update** button, revision fields leaving the UI
 
 **What is lost:** the per-owner choice, where two packages that declare one repository can turn on different files.
 This is acceptable. The cache and the build bundle each file once already, a load without a package id already
@@ -321,10 +311,10 @@ change. Write the missing tests against today's code first, so they pass before 
 
 ### Migration
 
-On the first Editor start with the new version, Model Hub writes each enabled optional model and file to the
-project manifest, without a revision (it follows the package), then deletes the old fields. It logs one line per
-model. A project manifest entry with `optional: true` that was enabled loses the flag. One that was not enabled is
-removed, with a log line that names it. The migration needs a test.
+Built: `OptionalSelectionMigration` runs once per project (`_optionalSelectionsMigrated`). It writes each enabled
+optional model and file to the Project Settings manifest, without a revision, and clears the old fields. It logs one
+line per model. A project manifest entry with `optional: true` that was enabled loses the flag. One that was not
+enabled is removed, with a log line that names it. Test: `Migration_MovesTheOldChoicesToTheProjectManifest`.
 
 ## Model strings
 

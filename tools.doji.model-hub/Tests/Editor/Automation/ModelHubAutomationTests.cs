@@ -162,28 +162,28 @@ namespace Doji.AI.ModelHub.Editor.Tests
         {
             UseDependencies(CreateDependency());
 
-            var nothing = Assert.Throws<ModelHubAutomationException>(() => ModelHubAutomation.SetFile(Repository, OptionalFile, null, null));
-            var quantization = Assert.Throws<ModelHubAutomationException>(() => ModelHubAutomation.SetFile(Repository, OptionalFile, null, "int4"));
-            var noRepository = Assert.Throws<ModelHubAutomationException>(() => ModelHubAutomation.SetFile(" ", OptionalFile, true, null));
+            var nothing = Assert.Throws<ModelHubAutomationException>(() => ModelHubAutomation.SetFile(Repository, OptionalFile, null));
+            var quantization = Assert.Throws<ModelHubAutomationException>(() => ModelHubAutomation.SetFile(Repository, OptionalFile, "int4"));
+            var noRepository = Assert.Throws<ModelHubAutomationException>(() => ModelHubAutomation.Add(" ", OptionalFile));
 
-            Assert.That(nothing.Message, Does.StartWith("Pass --enabled"));
+            Assert.That(nothing.Message, Does.StartWith("Pass --quantization"));
             Assert.That(quantization.Message, Is.EqualTo("Unknown quantization 'int4'. Use none, float16, or uint8."));
             Assert.That(noRepository.Message, Does.StartWith("Pass --repo"));
         }
 
         /// <summary>
-        /// Verifies a required file cannot be turned off, and a file no manifest lists cannot be turned on.
+        /// Verifies a required file cannot be removed, and a file no manifest lists cannot be added.
         /// </summary>
         [Test]
         public void SetFile_RefusesRequiredAndUnlistedFiles()
         {
             UseDependencies(CreateDependency());
 
-            var required = Assert.Throws<ModelHubAutomationException>(() => ModelHubAutomation.SetFile(Repository, RequiredFile, false, null));
-            var unlisted = Assert.Throws<ModelHubAutomationException>(() => ModelHubAutomation.SetFile(Repository, "onnx/other.onnx", true, null));
+            var required = Assert.Throws<ModelHubAutomationException>(() => ModelHubAutomation.Remove(Repository, RequiredFile));
+            var unlisted = Assert.Throws<ModelHubAutomationException>(() => ModelHubAutomation.Add(Repository, "onnx/other.onnx"));
 
-            Assert.That(required.Message, Is.EqualTo($"'{RequiredFile}' is a required file of tools.doji.automation. Only optional files can be turned off."));
-            Assert.That(unlisted.Message, Does.Contain("Only files a manifest marks optional can be turned on or off."));
+            Assert.That(required.Message, Is.EqualTo($"'{RequiredFile}' is a required file of tools.doji.automation. Only optional files can be removed."));
+            Assert.That(unlisted.Message, Does.Contain("Only files a package manifest marks optional can be added or removed."));
             Assert.That(unlisted.Message, Does.Contain($"{OptionalFile} (optional)"));
         }
 
@@ -195,7 +195,7 @@ namespace Doji.AI.ModelHub.Editor.Tests
         {
             UseDependencies(CreateDependency());
 
-            var exception = Assert.Throws<ModelHubAutomationException>(() => ModelHubAutomation.SetFile(Repository, RequiredFile, null, "float16"));
+            var exception = Assert.Throws<ModelHubAutomationException>(() => ModelHubAutomation.SetFile(Repository, RequiredFile, "float16"));
 
             Assert.That(exception.Message, Is.EqualTo($"Quantization applies to ONNX files only. '{RequiredFile}' is loaded as downloaded."));
         }
@@ -381,25 +381,15 @@ namespace Doji.AI.ModelHub.Editor.Tests
             public string[] LastFiles { get; private set; }
             public int WriteCount { get; private set; }
 
-            public bool IsModelEnabled(string ownerId, string modelId)
+            public void WriteModel(DiscoveredModelDependency dependency, bool isEnabled)
             {
-                return false;
-            }
-
-            public void SetModelEnabled(string ownerId, string modelId, bool isEnabled)
-            {
-                LastOwner = ownerId;
+                LastOwner = dependency.PackageId;
                 WriteCount++;
             }
 
-            public string[] GetEnabledOptionalFiles(string ownerId, string modelId, System.Collections.Generic.IReadOnlyList<string> declaredOptionalFiles)
+            public void WriteOptionalFiles(DiscoveredModelDependency dependency, System.Collections.Generic.IReadOnlyList<string> enabledOptionalFiles)
             {
-                return Array.Empty<string>();
-            }
-
-            public void SetEnabledOptionalFiles(string ownerId, string modelId, System.Collections.Generic.IReadOnlyList<string> enabledOptionalFiles)
-            {
-                LastOwner = ownerId;
+                LastOwner = dependency.PackageId;
                 LastFiles = enabledOptionalFiles.ToArray();
                 WriteCount++;
             }

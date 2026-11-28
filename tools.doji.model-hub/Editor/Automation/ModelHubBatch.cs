@@ -67,33 +67,29 @@ namespace Doji.AI.ModelHub.Editor
         }
 
         /// <summary>
-        /// Enables or disables an optional model for the project, like <c>model_hub_set_model</c>, and exits with 0.
-        /// Arguments: <c>-modelHubRepo &lt;id&gt;</c>, <c>-modelHubEnabled true|false</c>,
-        /// <c>-modelHubOwner &lt;package-id&gt;</c> (when several packages declare the model), and
+        /// Adds an optional model or file to the project manifest, like <c>model_hub_add</c>, and exits with 0.
+        /// Arguments: <c>-modelHubRepo &lt;id&gt;</c>, <c>-modelHubPath &lt;file&gt;</c> (optional), and
         /// <c>-modelHubOutput &lt;path&gt;</c>. It does not download: run <see cref="Sync"/> afterwards. It runs at
         /// once, so <c>-quit</c> is fine.
         /// </summary>
-        public static async void SetModel()
+        public static async void Add()
         {
             var args = Environment.GetCommandLineArgs();
-            await RunAsync(args, () =>
-            {
-                var result = ModelHubAutomation.SetModel(
-                    GetArgument(args, "-modelHubRepo"),
-                    ParseEnabled(GetArgument(args, "-modelHubEnabled")),
-                    GetArgument(args, "-modelHubOwner"));
-                return Task.FromResult<(object, int)>((result, Success));
-            });
+            await RunAsync(args, () => Task.FromResult<(object, int)>((
+                ModelHubAutomation.Add(GetArgument(args, "-modelHubRepo"), GetArgument(args, "-modelHubPath")),
+                Success)));
         }
 
         /// <summary>
-        /// The value of <c>-modelHubEnabled</c>; throws when it is missing or not <c>true</c> or <c>false</c>.
+        /// Removes an optional model or file from the project manifest, like <c>model_hub_remove</c>, and exits with
+        /// 0. Takes the arguments of <see cref="Add"/>.
         /// </summary>
-        internal static bool ParseEnabled(string value)
+        public static async void Remove()
         {
-            return bool.TryParse(value, out var enabled)
-                ? enabled
-                : throw new ModelHubAutomationException("Pass -modelHubEnabled true or -modelHubEnabled false.");
+            var args = Environment.GetCommandLineArgs();
+            await RunAsync(args, () => Task.FromResult<(object, int)>((
+                ModelHubAutomation.Remove(GetArgument(args, "-modelHubRepo"), GetArgument(args, "-modelHubPath")),
+                Success)));
         }
 
         /// <summary>

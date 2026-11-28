@@ -127,7 +127,7 @@ When the chosen file does not load yet, a status line under the dropdown names t
 
 | Status | Button | Does |
 | --- | --- | --- |
-| Not downloaded yet | **Download** | Downloads and sets up the model. For an optional file, it also turns the file on for the project, so builds include it. The dropdown marks these files **(not downloaded)**. |
+| Not downloaded yet | **Download** | Downloads and sets up the model. For an optional file, it also adds the file to the project manifest, so builds include it. The dropdown marks these files **(not downloaded)**. |
 | Downloaded, needs a conversion to Sentis | **Convert** | Converts the ONNX file. When import settings or the Sentis model format changed, the line says so. |
 | Downloaded, not set up for this project yet | **Set up** | Finishes the quick import step. |
 | Downloading…, Converting…, Setting up… | **Details** | Shows progress while AI Model Hub works; **Details** opens the model in AI Model Hub. |
@@ -169,7 +169,7 @@ foreach (HubModelFile file in files)
 var midas = await Midas.FromPretrainedAsync(files[dropdown.value].ToReference());
 ```
 
-Optional files that the project did not turn on are not listed, because the build does not have them. `Hub.GetModelFiles` returns the same list without waiting, where the synchronous API works.
+Optional files that the project does not use are not listed, because the build does not have them. `Hub.GetModelFiles` returns the same list without waiting, where the synchronous API works.
 
 ## Guidelines
 

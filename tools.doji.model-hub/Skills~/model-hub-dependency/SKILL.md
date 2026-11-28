@@ -33,10 +33,10 @@ Put `model-hub-manifest.json` at the package root (`Packages/<package-id>/`). Fo
 | `version` | Required, `1`. |
 | `id` | Required. Public Hugging Face `repo_id`. Gated and private models fail. Unique per manifest. |
 | `revision` | Branch, tag, or commit. Default `main`. Pin a commit for reproducible builds. |
-| `optional` | `true` makes the whole model opt-in. It is declared, but not downloaded, converted, or bundled until the project enables it (Model Hub **Available** group, or `model_hub_set_model --enabled true`). Default `false`. Use it for large models a project may not need. |
+| `optional` | Package manifests only. `true` makes the whole model opt-in. It is declared, but not downloaded, converted, or bundled until the project manifest lists it (Model Hub **Available** group and **Add**, or `model_hub_add --repo <id>`). Default `false`. Use it for large models a project may not need. In a project manifest it is an issue: a project uses every model it lists. |
 | `files` | Omit to take every file of the repo. A repo with both `.onnx` and `.sentis` files then fails: list the files. |
 | `files[].path` | Exact repo-relative path. `.onnx` is converted, `.sentis` is used as is, other files (configs, tokenizers) ship like the model and are read with `Hub.ReadTextAsync`. ONNX external weights (`.onnx_data`, `.onnx.data`, a `weights.pb` beside the only `.onnx` of its folder) come along: do not list them. |
-| `files[].optional` | `true` lets the project turn the file on. It is ignored until the project does. If all model files are optional, Model Hub shows `Choose files`. |
+| `files[].optional` | `true` offers the file to projects. It is ignored until the project manifest lists it (Files tab, or `model_hub_add --repo <id> --path <p>`). If all model files are optional, Model Hub shows `Choose files`. |
 | `files[].label` | Name in model pickers (`[HubModel]` dropdown, `HubModelFile.DisplayName`). |
 | `files[].conversion` | `.onnx` only. Default conversion for every project. |
 | `conversion.quantization` | `none` (default), `float16`, or `uint8`. Exact lowercase. `int8` is invalid. |

@@ -15,11 +15,11 @@ can read status, run a sync, and change file selections without the window. User
 | `StatusService`, `ModelHubService` | `Editor/Status` | Local status and file rows, as the window shows them. |
 | `OptionalFileSelection.SetEnabled`, `EditorOperations.ApplyProjectOverrides` | `Editor/Discovery`, `Editor/UI` | The Files tab and Details tab edits. The window and the CLI share them. |
 
-`ModelHubBatch` (`Editor/Automation`) is the one public type: `-executeMethod` entries `Sync`, `Status`, and `SetModel` for CI
+`ModelHubBatch` (`Editor/Automation`) is the one public type: `-executeMethod` entries `Sync`, `Status`, `Add`, and `Remove` for CI
 without Pipeline. They call `ModelHubAutomation`, log and optionally write the same JSON, and call
 `EditorApplication.Exit` with 0 (ready), 1 (failed or not ready), or 2 (argument error). `ModelHubAutomation` and
-the DTOs stay internal: the JSON is the contract, so the C# shapes can change. `SetModel` is a batch entry because
-enabling an optional model is a step before a sync; the other edits are left to the CLI and the window.
+the DTOs stay internal: the JSON is the contract, so the C# shapes can change. `Add` and `Remove` are batch entries
+because adding an optional model is a step before a sync; the other edits are left to the CLI and the window.
 
 `Doji.ModelHub.Editor.Cli` compiles only when `com.unity.pipeline` is installed: a `versionDefines` entry sets
 `MODEL_HUB_PIPELINE` and `defineConstraints` requires it. It references only `Unity.Pipeline.Attributes`, the
@@ -72,9 +72,12 @@ feeds the Background Tasks entry.
 
 ## File edits
 
-`model_hub_set_file` refuses to run while a sync runs. `--enabled` changes the optional selection of every owner
-whose manifest marks the path optional, through `OptionalFileSelection.SetEnabled`; it refuses to turn off a
-required file and names the listed files when the path is not listed. `--quantization` builds a
+`model_hub_add`, `model_hub_remove`, and `model_hub_set_file` refuse to run while a sync runs. Without `--path`,
+`model_hub_add` and `model_hub_remove` change the optional model through `OptionalModelSelection.SetModelEnabled`.
+With `--path`, they write the file to the project manifest entry through `OptionalFileSelection.SetEnabled`, once:
+the entry is per repository, so it applies to every package that declares the file optional. They refuse to
+remove a required file and name the listed files when the path is not listed. Adding a file of an optional model
+adds the model, because a project entry for the repository uses it. `model_hub_set_file --quantization` builds a
 `FileRecipeEditState` from the file row, as the Files tab does, and writes a project override through
 `EditorOperations.ApplyProjectOverrides` only when the recipe changed. Neither starts a sync, unlike the Files
 tab's **Apply & Convert**: an agent should ask before a download starts.

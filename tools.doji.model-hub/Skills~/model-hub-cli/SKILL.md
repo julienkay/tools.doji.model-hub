@@ -44,9 +44,9 @@ It waits until the sync ends and prints the run record.
 
 Ask the user in chat, and wait for a clear yes, before you:
 
-- **enable an optional model** (`model_hub_set_model --enabled true`). Optional models are often large. Say the
-  model and its `downloadSizeBytes` when known.
-- **turn on an optional file** (`model_hub_set_file --enabled true`). Optional files are often large variants.
+- **add an optional model** (`model_hub_add --repo <id>`). Optional models are often large. Say the model and
+  its `downloadSizeBytes` when known.
+- **add an optional file** (`model_hub_add --repo <id> --path <p>`). Optional files are often large variants.
   Say the file and its `sizeBytes` when known.
 - **start a sync that downloads a lot.** Say the model and the size first when it is more than a few hundred MB
   and the user did not already ask for the download.
@@ -60,8 +60,9 @@ when they decide. If a command refuses and names a flag such as `--confirm true`
 
 | Command | Use |
 |---|---|
-| `model_hub_set_model --repo <id> --enabled true\|false [--owner <package-id>]` | Enable or disable an optional model (`"optional": true` in the manifest) for the project, like the Enable and Disable buttons. Saved in ProjectSettings. Does not sync: run `model_hub_sync --repo <id>` afterwards. |
-| `model_hub_set_file --repo <id> --path <p> [--enabled true\|false] [--quantization none\|float16\|uint8]` | Change one file like the Files tab. Does not sync: run `model_hub_sync --repo <id>` afterwards. A file of a model that is not enabled needs `model_hub_set_model` first. |
+| `model_hub_add --repo <id> [--path <p>]` | Add an optional model of a package (`"optional": true`), or one optional file, to the project manifest, like the Add button and the Files tab. Adding a file of an optional model adds the model. Does not sync: run `model_hub_sync --repo <id>` afterwards. |
+| `model_hub_remove --repo <id> [--path <p>]` | Remove an optional model or file from the project manifest. The cache keeps the files. |
+| `model_hub_set_file --repo <id> --path <p> --quantization none\|float16\|uint8` | Set an ONNX file's quantization like the Files tab. Does not sync: run `model_hub_sync --repo <id>` afterwards. |
 | `model_hub_list [--files true]` | What is on disk: `downloaded[]` (repository, folder, refs, commits, fileCount, bytes, and `files[]` with `files true`) and `converted[]` (repository, key, path, bytes, repoPath, converterId, createdAtUtc, convertedWeightBytes, hasRecord), plus `cacheRoot`, `dataRoot`, and totals. Reads folders only. |
 | `model_hub_cache_info` | The download cache (`hubCache`) and the converted-models folder (`dataRoot`): `path`, `source` (`editor_setting`, `HF_HUB_CACHE`, `HF_HOME`, `DOJI_MODEL_HUB_DATA_ROOT`, or `default`), `drive`, `freeBytes`. `staleVariables` and `warning` list variables that changed after Unity started. |
 | `model_hub_cancel` | Stop the running sync. Finished files stay. |
@@ -71,9 +72,9 @@ Without `com.unity.pipeline`, run `Unity -batchmode -projectPath <p> -executeMet
 Doji.AI.ModelHub.Editor.ModelHubBatch.Sync` (or `.Status`) without `-quit`
 (`Sync` exits with 2 when `-quit` is given). Optional `-modelHubRepo <id>`,
 `-modelHubMode full|download`, `-modelHubOutput <file>` (JSON). Exit code 0 ready, 1 failed or not ready, 2 bad
-argument. To enable or disable an optional model in batch mode, run
-`-executeMethod Doji.AI.ModelHub.Editor.ModelHubBatch.SetModel -modelHubRepo <id> -modelHubEnabled true|false`
-(optional `-modelHubOwner <package-id>`), then `Sync`. Ask the user before you enable a model. Do not reflect on internal Model Hub types.
+argument. To add or remove an optional model in batch mode, run
+`-executeMethod Doji.AI.ModelHub.Editor.ModelHubBatch.Add -modelHubRepo <id>` (or `.Remove`, optional
+`-modelHubPath <p>` for one file), then `Sync`. Ask the user before you add a model. Do not reflect on internal Model Hub types.
 
 A sync that fails with "Not enough disk space" names the space needed and free per drive. Run
 `model_hub_cache_info` and tell the user; do not delete cache content to make room. If `staleVariables` is not

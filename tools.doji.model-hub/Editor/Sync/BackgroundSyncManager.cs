@@ -341,8 +341,8 @@ namespace Doji.AI.ModelHub.Editor
             {
                 SyncSkipReason.Ready => "ready",
                 SyncSkipReason.InvalidRepository => "not found on Hugging Face",
-                SyncSkipReason.SelectionRequired => "no optional model file is turned on",
-                SyncSkipReason.NotEnabled => "optional model, not enabled",
+                SyncSkipReason.SelectionRequired => "the project uses none of its optional model files",
+                SyncSkipReason.NotEnabled => "optional model, not used",
                 SyncSkipReason.RevisionConflict => "requested at more than one revision",
                 SyncSkipReason.AlreadyRunning => "a sync is already running",
                 SyncSkipReason.FolderMoving => "a cache folder is being moved",

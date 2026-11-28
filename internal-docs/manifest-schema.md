@@ -89,16 +89,20 @@ File selection uses exact repo-relative paths first. Pattern-based authoring can
 
 ## Optional Models
 
-Model-level `optional: true` declares a model that each project opts into. It solves packages such as the
-diffusers package, whose companion project declares several large models that should not download on open.
+Model-level `optional: true` declares a model that each project opts into. It belongs in package manifests: a
+package such as diffusers offers several large models that should not download when a project opens.
 
 Rules:
 
 - `ModelDependencyDefinition.Optional` carries the flag; `ManifestModelDraft`, `ManifestWriter`,
   `ManifestModelEntry` (manifest editor), and `ProjectManifestAsset` round-trip it
-- `ProjectSettings` (`_enabledOptionalModels`) records enabled models per owner id and model id, beside the
-  optional-file selections; `EditorManifestDiscovery.ApplyProjectOptionalSelections` applies it through
-  `IProjectOptionalFileSelectionSource.IsModelEnabled`
+- the project manifest is the record. `EditorManifestDiscovery.ApplyProjectManifestUse` gives a package's
+  optional model `IsEnabled` when a project manifest (Project Settings or a `ProjectManifestAsset`) has an entry
+  for its repository. `ProjectOptionalFileSelectionSource.WriteModel` adds an entry without revision or files, or
+  removes it
+- `optional` in a project manifest is a discovery issue, and the entry is dropped: a project uses what it lists
+- `OptionalSelectionMigration` moves the choices that `ProjectSettings` stored before (`_enabledOptionalModels`,
+  `_optionalFileSelections`) to the Project Settings manifest once, and sets `_optionalSelectionsMigrated`
 - `DiscoveredModelDependency.IsEnabled` is false only for an optional model that is not enabled. Such a dependency
   selects no file (`SelectedFiles`, `GetSelectedRepoPaths` are empty); `GetSelectedRepoPathsWhenEnabled` gives the
   files enabling would select, for the download size
@@ -120,7 +124,12 @@ Rules:
 - optional file paths use same exact-path normalization as required file paths
 - a path appears once in `files`; its `optional` flag carries required vs optional intent
 - required file rows (`optional: false`) remain always-required and are not controlled by user toggles
-- project-owned selection data records enabled optional file paths per owner dependency
+- the project manifest entry for the repository lists the optional files the project uses, for every package
+  that declares them optional. `ProjectOptionalFileSelectionSource.WriteOptionalFiles` keeps the entry's other
+  files
+- files the entry lists that no package declares stay a dependency of the project. Without its own `revision`
+  (`DiscoveredModelDependency.DeclaredRevision`), that dependency takes the revision of the first declaring
+  package, so a package update that moves the revision makes no conflict
 
 ## Effective Selection
 
@@ -129,10 +138,10 @@ Manifest no longer tells whole truth by itself once optional file rows exist.
 Effective owner selection is:
 
 1. all `files` entries where `optional` is false
-2. plus every optional file enabled for that owner in current Unity project
+2. plus every optional file that a project manifest entry for the repository lists
 3. or whole-repo inventory when `files` is omitted or empty
 
-Project-owned selection overrides must stay outside package manifest so installed package manifests can remain immutable.
+The project's use stays in project manifests, so installed package manifests can remain immutable.
 
 Selection storage rule:
 

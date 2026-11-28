@@ -8,7 +8,7 @@ namespace Doji.AI.ModelHub.Editor.Tests
 {
     /// <summary>
     /// Covers model-level opt-in: the manifest's <c>optional</c> key on a model entry, the project's enabled state,
-    /// the neutral <c>NotEnabled</c> status, the sync skip, the <c>model_hub_set_model</c> tool, the registry, and the
+    /// the neutral <c>NotEnabled</c> status, the sync skip, the <c>model_hub_add</c> and <c>model_hub_remove</c> tools, the registry, and the
     /// load error.
     /// </summary>
     internal sealed class OptionalModelTests
@@ -139,26 +139,6 @@ namespace Doji.AI.ModelHub.Editor.Tests
         }
 
         [Test]
-        public void ApplyProjectOptionalSelections_ReadsEnabledStatePerOwner()
-        {
-            var report = new DiscoveryReport(
-                new[]
-                {
-                    CreateDependency(packageId: "tools.doji.a"),
-                    CreateDependency(packageId: "tools.doji.b")
-                },
-                Array.Empty<ManifestDiscoveryIssue>());
-            var source = new FakeSource();
-            source.Enabled.Add(("tools.doji.a", Repository));
-
-            var applied = EditorManifestDiscovery.ApplyProjectOptionalSelections(report, source);
-
-            Assert.That(applied.Dependencies.Single(dependency => dependency.PackageId == "tools.doji.a").IsEnabled, Is.True);
-            Assert.That(applied.Dependencies.Single(dependency => dependency.PackageId == "tools.doji.b").IsEnabled, Is.False);
-            Assert.That(applied.Dependencies.All(dependency => dependency.IsOptionalModel), Is.True);
-        }
-
-        [Test]
         public void SetModelEnabled_WritesOnlyChangesAndRefusesRequiredModels()
         {
             var source = new FakeSource();
@@ -168,27 +148,6 @@ namespace Doji.AI.ModelHub.Editor.Tests
             Assert.That(source.Enabled, Does.Contain(("tools.doji.optional", Repository)));
             Assert.That(source.SetModelEnabled(dependency, false), Is.False, "The dependency already reads as disabled.");
             Assert.Throws<InvalidOperationException>(() => source.SetModelEnabled(CreateDependency(optional: false), true));
-        }
-
-        [Test]
-        public void ProjectSettings_StoresEnabledOptionalModels()
-        {
-            using (ProjectSettings.PushEmptyProjectOverrides())
-            {
-                var settings = ProjectSettings.instance;
-                Assert.That(settings.IsOptionalModelEnabled("tools.doji.optional", Repository), Is.False);
-
-                Assert.That(settings.SetOptionalModelEnabled("tools.doji.optional", Repository, true), Is.True);
-                Assert.That(settings.SetOptionalModelEnabled("tools.doji.optional", Repository, true), Is.False);
-                Assert.That(settings.IsOptionalModelEnabled("tools.doji.optional", Repository), Is.True);
-                Assert.That(settings.IsOptionalModelEnabled("tools.doji.other", Repository), Is.False, "The state is per owner.");
-
-                var source = new ProjectOptionalFileSelectionSource();
-                Assert.That(source.IsModelEnabled("tools.doji.optional", Repository), Is.True);
-
-                Assert.That(settings.SetOptionalModelEnabled("tools.doji.optional", Repository, false), Is.True);
-                Assert.That(settings.IsOptionalModelEnabled("tools.doji.optional", Repository), Is.False);
-            }
         }
 
         // ---------------------------------------------------------------- Status and sync
@@ -205,7 +164,7 @@ namespace Doji.AI.ModelHub.Editor.Tests
             Assert.That(status.NeedsStartupPrompt, Is.False);
             Assert.That(report.NeedsAttention, Is.False);
             Assert.That(report.NotEnabledCount, Is.EqualTo(1));
-            Assert.That(status.MaintainerMessage, Does.Contain("model_hub_set_model"));
+            Assert.That(status.MaintainerMessage, Does.Contain("model_hub_add"));
 
             var item = new ModelHubService().BuildReport(report).Items.Single();
             Assert.That(item.State, Is.EqualTo(ModelHubItemState.NotEnabled));
@@ -240,7 +199,7 @@ namespace Doji.AI.ModelHub.Editor.Tests
             Assert.That(entry.IsPending, Is.False);
             Assert.That(entry.SkipReason, Is.EqualTo(SyncSkipReason.NotEnabled));
             Assert.That(ModelHubAutomation.ToReasonName(entry.SkipReason), Is.EqualTo("not_enabled"));
-            Assert.That(BackgroundSyncManager.BuildNothingToSyncMessage(plan), Does.Contain("optional model, not enabled"));
+            Assert.That(BackgroundSyncManager.BuildNothingToSyncMessage(plan), Does.Contain("optional model, not used"));
         }
 
         [Test]
@@ -251,7 +210,7 @@ namespace Doji.AI.ModelHub.Editor.Tests
             Assert.That(plan.Single().IsPending, Is.True);
         }
 
-        // ---------------------------------------------------------------- Automation (model_hub_set_model)
+        // ---------------------------------------------------------------- Automation (model_hub_add, model_hub_remove)
 
         [Test]
         public void GetStatus_ReportsOptionalNotEnabledModel()
@@ -285,25 +244,6 @@ namespace Doji.AI.ModelHub.Editor.Tests
         }
 
         [Test]
-        public void SetModel_OwnerLimitsTheChange()
-        {
-            UseDependencies(CreateDependency(packageId: "tools.doji.a"), CreateDependency(packageId: "tools.doji.b"));
-            IReadOnlyList<DiscoveredModelDependency> passed = null;
-            ModelHubAutomation.SetModelEnabledOverride = (dependencies, _) =>
-            {
-                passed = dependencies;
-                return Array.Empty<string>();
-            };
-
-            var result = ModelHubAutomation.SetModel(Repository, true, "tools.doji.b");
-
-            Assert.That(passed.Select(dependency => dependency.PackageId), Is.EqualTo(new[] { "tools.doji.b" }));
-            Assert.That(result.Changed, Is.False);
-            Assert.That(result.Changes.Single(), Does.Contain("already enabled"));
-            Assert.Throws<ModelHubAutomationException>(() => ModelHubAutomation.SetModel(Repository, true, "tools.doji.unknown"));
-        }
-
-        [Test]
         public void SetModel_RefusesUnknownAndRequiredModels()
         {
             UseDependencies(CreateDependency(optional: false));
@@ -313,15 +253,6 @@ namespace Doji.AI.ModelHub.Editor.Tests
             var disable = Assert.Throws<ModelHubAutomationException>(() => ModelHubAutomation.SetModel(Repository, false));
             Assert.That(disable.Message, Does.Contain("not an optional model"));
             Assert.Throws<ModelHubAutomationException>(() => ModelHubAutomation.SetModel(null, true));
-        }
-
-        [Test]
-        public void SetFile_RefusesFileOfNotEnabledModel()
-        {
-            UseDependencies(CreateDependency(files: new[] { new ModelDependencyFileDefinition(ModelFile, true) }));
-
-            var exception = Assert.Throws<ModelHubAutomationException>(() => ModelHubAutomation.SetFile(Repository, ModelFile, true, null));
-            Assert.That(exception.Message, Does.Contain("model_hub_set_model"));
         }
 
         // ---------------------------------------------------------------- Build and load
@@ -350,7 +281,7 @@ namespace Doji.AI.ModelHub.Editor.Tests
 
             var exception = Assert.Throws<InvalidOperationException>(() => Hub.LoadModel(Repository, ModelFile));
 
-            Assert.That(exception.Message, Does.Contain(Repository).And.Contain("not enabled").And.Contain("model_hub_set_model"));
+            Assert.That(exception.Message, Does.Contain(Repository).And.Contain("does not use it").And.Contain("model_hub_add"));
         }
 
         [Test]
@@ -458,29 +389,19 @@ namespace Doji.AI.ModelHub.Editor.Tests
         {
             public HashSet<(string OwnerId, string ModelId)> Enabled { get; } = new();
 
-            public bool IsModelEnabled(string ownerId, string modelId)
-            {
-                return Enabled.Contains((ownerId, modelId));
-            }
-
-            public void SetModelEnabled(string ownerId, string modelId, bool isEnabled)
+            public void WriteModel(DiscoveredModelDependency dependency, bool isEnabled)
             {
                 if (isEnabled)
                 {
-                    Enabled.Add((ownerId, modelId));
+                    Enabled.Add((dependency.PackageId, dependency.ModelId));
                 }
                 else
                 {
-                    Enabled.Remove((ownerId, modelId));
+                    Enabled.Remove((dependency.PackageId, dependency.ModelId));
                 }
             }
 
-            public string[] GetEnabledOptionalFiles(string ownerId, string modelId, IReadOnlyList<string> declaredOptionalFiles)
-            {
-                return Array.Empty<string>();
-            }
-
-            public void SetEnabledOptionalFiles(string ownerId, string modelId, IReadOnlyList<string> enabledOptionalFiles)
+            public void WriteOptionalFiles(DiscoveredModelDependency dependency, IReadOnlyList<string> enabledOptionalFiles)
             {
             }
         }

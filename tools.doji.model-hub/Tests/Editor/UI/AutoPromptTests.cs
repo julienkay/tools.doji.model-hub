@@ -109,17 +109,17 @@ namespace Doji.AI.ModelHub.Editor.Tests
         }
 
         /// <summary>
-        /// Verifies the optional-model prompt offers plain Enable when every file is in the cache.
+        /// Verifies the optional-model prompt offers plain Add to Project when every file is in the cache.
         /// </summary>
         [Test]
-        public void BuildOptionalModelViewModel_OffersEnableWhenFilesAreCached()
+        public void BuildOptionalModelViewModel_OffersAddWhenFilesAreCached()
         {
             var viewModel = AutoPromptWindow.BuildOptionalModelViewModel(
                 "doji/optional", "main", new[] { "Diffusers" }, null, 0, false,
                 new ModelLink("MIT", "https://example.invalid", null));
 
             Assert.That(viewModel.Models[0].NeedsDownload, Is.False);
-            Assert.That(viewModel.PrimaryActionLabel, Is.EqualTo("Enable"));
+            Assert.That(viewModel.PrimaryActionLabel, Is.EqualTo("Add to Project"));
 
             var convertOnly = AutoPromptWindow.BuildOptionalModelViewModel(
                 "doji/optional", "main", new[] { "Diffusers" }, null, 0, true,

@@ -198,6 +198,40 @@ Fetch every file of a model up front, for example on a loading screen:
 await Hub.EnsureAvailableAsync("onnx-community/tiny-clip-test-ONNX", progress, cancellationToken);
 ```
 
+A loader that reads several files, or files of several models, names them all in one call before it loads the first one:
+
+```csharp
+await Hub.EnsureAvailableAsync(
+    HubRequest.Files("black-forest-labs/FLUX.2-klein", "transformer/model.onnx", "vae/model.onnx"),
+    HubRequest.Files("Qwen/Qwen3-4B", "model.onnx", "tokenizer.json"));
+```
+
+When the loader learns its files from the model, for example from `model_index.json`, use `HubRequest.Select`. In the Editor, for a model that the project does not list, AI Model Hub calls the function with the model's file list on Hugging Face, and the function returns the paths to use. `preview.ReadTextAsync` reads a small file, such as a config, without adding it to the project:
+
+```csharp
+await Hub.EnsureAvailableAsync(HubRequest.Select(modelId, async preview =>
+{
+    string index = await preview.ReadTextAsync("model_index.json");
+    return PickFiles(index, preview.Files);
+}));
+```
+
+`Hub.EnsureAvailable` does the same for code that cannot wait. It never waits for a download.
+
+### Load a model the project does not list
+
+In the Editor, outside batch mode, a load of a file that no manifest lists, or that is listed and not downloaded yet, opens the load prompt. It shows one card for each model and the size to download. **Add to Project and Download** adds the files to the project manifest and downloads them. A model that a package declares follows the package's version. Another model gets the version that the prompt showed, so every machine gets the same files. **Choose Files…** picks the files when the code named none, for example `Hub.FromPretrained` of a model that the project does not list.
+
+- An async call, such as `Hub.LoadModelAsync`, waits for the download and then loads.
+- A call that does not wait, such as `Hub.LoadModel`, opens the prompt and fails at once. Load again when the download is done.
+- **Cancel** fails the load. The prompt does not ask again for that model until you restart the Editor.
+
+In batch mode and in players there is no prompt. The error names the manifest entry to add, for example:
+
+```json
+{ "id": "Qwen/Qwen3-4B", "files": [ { "path": "model.onnx" } ] }
+```
+
 `from_pretrained(...)` style:
 
 ```csharp

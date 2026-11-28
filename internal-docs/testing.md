@@ -174,6 +174,11 @@ Runtime loading and builds:
   - registry round trip drops Editor paths and refuses newer versions
   - `Hub.GetModelFiles` per package, display-name fallback, `HubModelReference` loading, `Hub.LoadModelFromFile`
   - `HubModelLoader` string resolution and error text, `PretrainedModel<T>` factories, naming, backend changes, and errors for a missing attribute or constructor
+- `tools.doji.model-hub/Tests/Editor/RuntimeLocator/LoadPromptTests.cs`
+  - `GetMissing` keeps only what the catalog cannot load
+  - `Hub.EnsureAvailableAsync(HubRequest...)` asks once for everything missing; a decline names the manifest entry
+  - a sync load fails at once while the prompt is open, and without a prompt throws the not-listed error
+  - prompt cards tell listed from unlisted requests; **Apply** writes and merges the project manifest; button labels; a decline lasts for the session
 - `tools.doji.model-hub/Tests/Editor/RuntimeLocator/RuntimeLocatorPathTests.cs`
   - runtime path mapping matches the build layout
 - `tools.doji.model-hub/Tests/Editor/Build/RuntimeRegistryBuilderTests.cs`

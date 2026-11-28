@@ -64,6 +64,49 @@ namespace Doji.AI.ModelHub.Editor
             return TryWriteManifest(version, drafts, out errorMessage, projectRoot);
         }
 
+        /// <summary>
+        /// Adds <paramref name="files"/> to the project manifest entry of <paramref name="modelId"/>, or creates the
+        /// entry. An existing entry keeps its revision and files; an entry without files already uses every file, so it
+        /// stays as it is. A new entry gets <paramref name="revision"/>, which may be null to follow the packages.
+        /// Returns false with an error, or true with <paramref name="changed"/> set.
+        /// </summary>
+        internal static bool TryAddFiles(string modelId, string revision, IReadOnlyList<string> files, out bool changed, out string errorMessage, string projectRoot = null)
+        {
+            changed = false;
+            if (!TryLoadManifestDrafts(projectRoot, out var version, out var drafts, out errorMessage))
+            {
+                return false;
+            }
+
+            var normalized = ModelDependencyDefinition.NormalizeSelectedFiles(files ?? Array.Empty<string>());
+            var index = drafts.FindIndex(draft => string.Equals(draft.Id, modelId?.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (index < 0)
+            {
+                drafts.Add(new ManifestModelDraft(modelId?.Trim(), string.IsNullOrWhiteSpace(revision) ? null : revision.Trim(), ToRequiredFileEntries(normalized)));
+            }
+            else
+            {
+                var existing = drafts[index];
+                var entries = (existing.FileEntries ?? Array.Empty<ModelDependencyFileDefinition>()).ToList();
+                if (entries.Count == 0)
+                {
+                    return true;
+                }
+
+                var added = normalized.Where(path => entries.All(entry => !string.Equals(entry.Path, path, StringComparison.Ordinal))).ToArray();
+                if (added.Length == 0)
+                {
+                    return true;
+                }
+
+                entries.AddRange(added.Select(path => new ModelDependencyFileDefinition(path)));
+                drafts[index] = new ManifestModelDraft(existing.Id, existing.Revision, entries.OrderBy(entry => entry.Path, StringComparer.Ordinal).ToArray());
+            }
+
+            changed = true;
+            return TryWriteManifest(version, drafts, out errorMessage, projectRoot);
+        }
+
         internal static bool TryReadManifestContents(string projectRoot, out string manifestPath, out string contents, out string errorMessage)
         {
             manifestPath = GetManifestPath(projectRoot);

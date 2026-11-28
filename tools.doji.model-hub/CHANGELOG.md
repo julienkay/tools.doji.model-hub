@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Added
 
+- The load prompt: in the Editor, a load of a file that no manifest lists, or that is not downloaded yet, opens a window that adds the files to the project manifest and downloads them. Before, the load failed, and you had to add the model in Model Hub by hand. An async load waits for the download. A load that does not wait fails at once; load again when the download is done. **Cancel** fails the load, and the prompt does not ask again for that model in this Editor session. Batch mode and players never ask: the error now names the manifest entry to add.
+- `Hub.EnsureAvailableAsync(params HubRequest[])` and `Hub.EnsureAvailable` name every file of a load in one call, so the Editor asks once for all of them. `HubRequest.Files` names the files. `HubRequest.Select` picks them from the model's file list and small files such as `model_index.json`, through `HubRepositoryPreview`.
 - **Check for Updates…** in the Model Hub `⋮` menu, for a model that a manifest pins to one version. When Hugging Face has a newer version on the main branch, **Update** writes it to every manifest this project can edit and sets it up. Installed packages keep their version.
 - `Hub.FromPretrained` and `Hub.FromPretrainedAsync` take the path of a folder on this device, like `from_pretrained(path)` in transformers. Its `.sentis` files load as models and its other files read as data files. No manifest lists the folder.
 - A `.safetensors` file counts as a model file for a selection, like a `.gguf` file, so an entry can select only safetensors files. `ModelFiles.IsSafetensors` is new.

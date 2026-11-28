@@ -48,7 +48,19 @@ A package entry lists only its own owner's selection. The shared import may hold
 
 - With a package id, only that package's entry counts.
 - Without one, the first package (ordered by id) whose entry has the repository and the file wins. Two packages that select different files of one repository both work without a package id. Pass one only when the same path must resolve to a specific owner.
-- A miss throws `FileNotFoundException`. With no entry: "has no model". With an entry: "has no file", listing the known files.
+- A miss throws `FileNotFoundException`. With no entry: "has no model". With an entry: "has no file", listing the known files. Both end with the project manifest entry to add (`DescribeManifestEntry`).
+
+## Load prompt
+
+In the Editor, a miss asks before it fails, through the hook `RuntimeModels.EditorOfferFiles(IReadOnlyList<HubRequest>)`. [EditorRuntimeCatalog.cs](../tools.doji.model-hub/Editor/Build/EditorRuntimeCatalog.cs) sets it to `LoadPrompt.OfferFiles` ([LoadPrompt.cs](../tools.doji.model-hub/Editor/UI/LoadPrompt.cs)). The hook returns false in batch mode, when `RegistryOverride` is set, and for a repository the user declined in this Editor session (`SessionState`).
+
+- A `HubRequest` ([HubRequest.cs](../tools.doji.model-hub/Runtime/Core/HubRequest.cs)) is a repository with `RepoPaths`, or with a `Selector` that picks the paths from a `HubRepositoryPreview` (the Hub file list, and `ReadTextAsync` of a small file at the commit). `HubRequest.Files(repoId)` with no paths means "any file of the repository".
+- `RuntimeModels.GetMissing(catalog, requests)` keeps the requests the catalog cannot load: a repository without an entry, or the paths the entry does not have. A selector request counts as missing only without an entry.
+- `Hub.EnsureAvailableAsync(params HubRequest[])` offers everything missing once, waits for `EditorWaitForSync`, reads the catalog again, and throws the not-found error for what is still missing. Then it downloads the `download` entries as the one-repository overload does.
+- `FindAsync` and `FindDataFileAsync` offer one request for the missing file, then look up again with `offer: false`. A model that is `NotEnabled` still goes through the older `EditorOfferEnableModel` path.
+- `Find`, `FindDataFile` and `Hub.EnsureAvailable` cannot wait. They start the offer and throw `InvalidOperationException` ("asks whether to add or download") while the offer is pending or after it was accepted, so the caller loads again later. A declined offer throws the not-found error.
+
+`LoadPrompt.BuildCards` groups requests by repository. A card is **listed** when the dependencies the project uses select every requested path (or any dependency uses a repository requested without paths). **Listed** cards only download. Other cards write `ProjectSettingsModelManifestStore.TryAddFiles`: a repository a package declares gets no revision, so the entry follows the package; another one gets the commit the card resolved at `main`. `TryAddFiles` merges into an existing entry and keeps its revision. One `BackgroundSyncManager.StartForRepositories` then syncs all cards. [LoadPromptWindow.cs](../tools.doji.model-hub/Editor/UI/LoadPromptWindow.cs) is a utility window (never modal) with the `sp-*` styles of the setup prompt. More requests while it is open add cards to the same window and share its decision task. Closing it declines.
 
 ## Pickers and files of your own
 

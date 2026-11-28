@@ -6,6 +6,7 @@ AI Model Hub has four places in the Editor:
 |---|---|---|
 | Model Hub | `Window > AI Model Hub` | See every model the project needs, download and convert them, choose optional files, change conversion settings, and choose how builds deliver each model. |
 | Setup prompt | Opens by itself | Download and convert the models that installed packages need, in one click. |
+| Load prompt | Opens when code loads a model the project does not have | Add the model to the project manifest and download it. |
 | Project Settings | `Project Settings > Doji > AI > AI Model Hub` | Add models this project needs directly, choose how builds deliver models, and see the folders in use. |
 | Preferences | `Preferences > Doji > AI > AI Model Hub` | Choose the download cache and the folder of converted models for your user account. |
 | Manifest Inspector | Select an `model-hub-manifest.json` or a project manifest asset | Edit the model list of a package or a project manifest asset. |
@@ -175,6 +176,17 @@ The text above the list says what the button costs: the download into the shared
 - **Later** closes the prompt.
 
 Models whose files are downloaded and whose converted models exist do not open the prompt: AI Model Hub sets them up by itself. Models that only have optional files, of which the project uses none, do not open it either. When the only problem is a version conflict, the prompt offers **Open Model Hub** instead.
+
+## Load prompt
+
+When code in the Editor loads a file that no manifest lists, or a listed file that is not downloaded yet, AI Model Hub opens the load prompt. It never blocks the Editor. Batch mode never opens it. One card per model shows what is missing and the size to download. AI Model Hub reads both from Hugging Face while the prompt is open. A model that does not exist, a missing file, or no network shows the reason on the card.
+
+- The primary button says **Add to Project and Download**, **Add to Project** when every file is in the cache already, or **Download** when the manifests list every file. It writes the files to the project manifest, `ProjectSettings/Packages/tools.doji.model-hub/model-hub-manifest.json`, and starts the download. Commit that file so your team gets the same files.
+- **Choose Files…** appears when the code named no files. Check the files to add.
+- **Open in AI Model Hub** opens Model Hub.
+- **Cancel**, or closing the prompt, fails the load. The prompt does not ask again for these models until you restart the Editor.
+
+The prompt adds only the files that the code asked for. A model that a package declares follows that package's version. Another model is pinned to the version that the prompt showed. See [Load a model the project does not list](import-cache-runtime.md#load-a-model-the-project-does-not-list).
 
 ## Project Settings
 

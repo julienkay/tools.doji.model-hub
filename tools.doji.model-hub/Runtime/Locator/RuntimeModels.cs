@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Doji.Downloads;
@@ -31,6 +33,14 @@ namespace Doji.AI.ModelHub
         /// enabled the model and its sync started. It returns false in batch mode, where no one can answer.
         /// </summary>
         internal static Func<string, string, bool> EditorOfferEnableModel { get; set; }
+
+        /// <summary>
+        /// Editor hook, null in players: shows the load prompt for files that the project does not list, or that are
+        /// listed and not downloaded yet. It never blocks: the task completes when the user decides, with true when
+        /// the files were added and their sync started. It completes with false at once in batch mode, where no one
+        /// can answer.
+        /// </summary>
+        internal static Func<IReadOnlyList<HubRequest>, Task<bool>> EditorOfferFiles { get; set; }
 
         /// <summary>
         /// Editor hook: completes when the running sync ends, with true when it succeeded.
@@ -122,7 +132,8 @@ namespace Doji.AI.ModelHub
             RuntimeRegistry catalog,
             string packageId,
             string repoId,
-            string repoPath)
+            string repoPath,
+            bool offer = true)
         {
             if (catalog.TryFind(packageId, repoId, repoPath, out var package, out var model, out var file))
             {
@@ -135,10 +146,201 @@ namespace Doji.AI.ModelHub
                 throw CreateNotEnabledException(packageId, repoId, OfferEnable(packageId, repoId));
             }
 
+            if (offer)
+            {
+                ThrowIfOffered(HubRequest.Files(repoId, repoPath));
+            }
+
             var owner = packageId == null ? string.Empty : $" for package '{packageId}'";
             throw new FileNotFoundException(known.Count == 0
-                ? $"AI Model Hub has no model '{repoId}'{owner}. Add it to a manifest and import it in Window > AI Model Hub."
-                : $"AI Model Hub model '{repoId}'{owner} has no file '{repoPath}'. Its files are: {string.Join(", ", known)}.");
+                ? $"AI Model Hub has no model '{repoId}'{owner}. {DescribeManifestEntry(new[] { HubRequest.Files(repoId, repoPath) })}"
+                : $"AI Model Hub model '{repoId}'{owner} has no file '{repoPath}'. Its files are: {string.Join(", ", known)}. {DescribeManifestEntry(new[] { HubRequest.Files(repoId, repoPath) })}");
+        }
+
+        /// <summary>
+        /// In the Editor, opens the load prompt for <paramref name="request"/> without waiting, and throws an error
+        /// that says to load again. Does nothing when no prompt opens, for example in batch mode.
+        /// </summary>
+        private static void ThrowIfOffered(HubRequest request)
+        {
+            if (!Application.isEditor || EditorOfferFiles == null)
+            {
+                return;
+            }
+
+            var offer = EditorOfferFiles(new[] { request });
+            if (offer == null || (offer.IsCompleted && (offer.IsFaulted || offer.IsCanceled || !offer.Result)))
+            {
+                return;
+            }
+
+            throw new InvalidOperationException(
+                $"AI Model Hub asks whether to add or download '{request.RepoId}'. Load it again when that is done, or use the async API, which waits for it.");
+        }
+
+        /// <summary>
+        /// The manifest entry that would make <paramref name="requests"/> load, for errors in batch mode and players.
+        /// </summary>
+        internal static string DescribeManifestEntry(IEnumerable<HubRequest> requests)
+        {
+            var entries = requests.Select(request => request.RepoPaths.Count == 0
+                ? $"{{ \"id\": \"{request.RepoId}\" }}"
+                : $"{{ \"id\": \"{request.RepoId}\", \"files\": [ {string.Join(", ", request.RepoPaths.Select(path => $"{{ \"path\": \"{path}\" }}"))} ] }}");
+            return $"Add it to a manifest, for example the project manifest in Project Settings > AI Model Hub: {string.Join(", ", entries)}. " +
+                "Then download it in Window > AI Model Hub, or with `unity command model_hub_sync`, and build the player again.";
+        }
+
+        /// <summary>
+        /// The requests whose files <paramref name="catalog"/> cannot load now. A request without files is missing
+        /// when the catalog has no model of its repository.
+        /// </summary>
+        internal static IReadOnlyList<HubRequest> GetMissing(RuntimeRegistry catalog, IEnumerable<HubRequest> requests)
+        {
+            var missing = new List<HubRequest>();
+            foreach (var request in requests ?? Array.Empty<HubRequest>())
+            {
+                if (request == null)
+                {
+                    continue;
+                }
+
+                if (request.RepoPaths.Count == 0)
+                {
+                    if (!catalog.TryFind(null, request.RepoId, null, out _, out _, out _))
+                    {
+                        missing.Add(request);
+                    }
+
+                    continue;
+                }
+
+                var paths = request.RepoPaths
+                    .Where(path => !catalog.TryFind(null, request.RepoId, path, out _, out _, out _) &&
+                                   !catalog.TryFindDataFile(null, request.RepoId, path, out _, out _, out _))
+                    .ToArray();
+                if (paths.Length > 0)
+                {
+                    missing.Add(HubRequest.Files(request.RepoId, paths));
+                }
+            }
+
+            return missing;
+        }
+
+        /// <summary>
+        /// Makes every file of <paramref name="requests"/> available, as <see cref="Hub.EnsureAvailableAsync(HubRequest[])"/>
+        /// describes: one prompt in the Editor for everything missing, then downloads in players.
+        /// </summary>
+        public static async Task EnsureAvailableAsync(
+            IReadOnlyList<HubRequest> requests,
+            IProgress<DownloadProgress> progress,
+            CancellationToken cancellationToken)
+        {
+            var catalog = await GetCatalogAsync();
+            var missing = GetMissing(catalog, requests);
+            if (missing.Count > 0 && await OfferFilesAndWaitAsync(missing))
+            {
+                catalog = await GetCatalogAsync();
+                missing = GetMissing(catalog, requests);
+            }
+
+            if (missing.Count > 0)
+            {
+                throw new FileNotFoundException(
+                    $"AI Model Hub cannot load {string.Join("; ", missing)} in this project. {DescribeManifestEntry(missing)}");
+            }
+
+            foreach (var model in GetModels(catalog, requests))
+            {
+                await EnsureAvailableAsync(model, progress, cancellationToken);
+            }
+        }
+
+        /// <summary>
+        /// Checks <paramref name="requests"/> without waiting. In the Editor, missing files open the load prompt, and
+        /// the call fails at once with an error that says to load again. Files that a player downloads on first use
+        /// fail with an error that names the async API.
+        /// </summary>
+        public static void EnsureAvailable(IReadOnlyList<HubRequest> requests)
+        {
+            var catalog = GetCatalog();
+            var missing = GetMissing(catalog, requests);
+            if (missing.Count > 0)
+            {
+                if (Application.isEditor && EditorOfferFiles != null)
+                {
+                    var offer = EditorOfferFiles(missing);
+                    if (offer != null && !(offer.IsCompleted && (offer.IsFaulted || offer.IsCanceled || !offer.Result)))
+                    {
+                        throw new InvalidOperationException(
+                            $"AI Model Hub asks whether to add or download {string.Join(", ", missing.Select(request => request.RepoId).Distinct())}. " +
+                            "Load again when that is done, or use Hub.EnsureAvailableAsync, which waits for it.");
+                    }
+                }
+
+                throw new FileNotFoundException(
+                    $"AI Model Hub cannot load {string.Join("; ", missing)} in this project. {DescribeManifestEntry(missing)}");
+            }
+
+            foreach (var model in GetModels(catalog, requests))
+            {
+                foreach (var file in model.files ?? Array.Empty<RuntimeModelFile>())
+                {
+                    if (!TryGetLocalPathWithoutWaiting(model, file, out _))
+                    {
+                        throw new InvalidOperationException(
+                            $"AI Model Hub model '{model.repoId}' is downloaded on first use on this device. Use Hub.EnsureAvailableAsync on a loading screen.");
+                    }
+                }
+            }
+        }
+
+        private static IEnumerable<RuntimeModelEntry> GetModels(RuntimeRegistry catalog, IEnumerable<HubRequest> requests)
+        {
+            var models = new List<RuntimeModelEntry>();
+            foreach (var request in requests ?? Array.Empty<HubRequest>())
+            {
+                var paths = request.RepoPaths.Count == 0 ? new string[] { null } : request.RepoPaths.ToArray();
+                foreach (var path in paths)
+                {
+                    if (catalog.TryFind(null, request.RepoId, path, out _, out var model, out _) ||
+                        catalog.TryFindDataFile(null, request.RepoId, path, out _, out model, out _))
+                    {
+                        if (!models.Contains(model))
+                        {
+                            models.Add(model);
+                        }
+                    }
+                }
+            }
+
+            return models;
+        }
+
+        /// <summary>
+        /// In the Editor, shows the load prompt and waits for the user and the sync. Returns false when no prompt
+        /// opened or the user declined.
+        /// </summary>
+        private static async Task<bool> OfferFilesAndWaitAsync(IReadOnlyList<HubRequest> requests)
+        {
+            if (!Application.isEditor || EditorOfferFiles == null || requests.Count == 0)
+            {
+                return false;
+            }
+
+            var offer = EditorOfferFiles(requests);
+            if (offer == null || !await offer)
+            {
+                return false;
+            }
+
+            if (EditorWaitForSync == null || !await EditorWaitForSync())
+            {
+                throw new InvalidOperationException(
+                    $"AI Model Hub started the download of {string.Join(", ", requests.Select(request => request.RepoId).Distinct())}, but it did not finish. See Window > AI Model Hub, then load again.");
+            }
+
+            return true;
         }
 
         /// <summary>
@@ -156,12 +358,13 @@ namespace Doji.AI.ModelHub
                 return (package, model, file);
             }
 
-            if (await TryEnableAndWaitAsync(catalog, packageId, repoId, catalog.GetKnownFiles(repoId).Count == 0))
+            if (await TryEnableAndWaitAsync(catalog, packageId, repoId, catalog.GetKnownFiles(repoId).Count == 0) ||
+                (!catalog.IsNotEnabled(packageId, repoId) && await OfferFilesAndWaitAsync(new[] { HubRequest.Files(repoId, repoPath) })))
             {
                 catalog = await GetCatalogAsync();
             }
 
-            return Find(catalog, packageId, repoId, repoPath);
+            return Find(catalog, packageId, repoId, repoPath, offer: false);
         }
 
         /// <summary>
@@ -180,12 +383,13 @@ namespace Doji.AI.ModelHub
             }
 
             var unknown = catalog.GetKnownFiles(repoId).Count == 0 && catalog.GetKnownDataFiles(repoId).Count == 0;
-            if (await TryEnableAndWaitAsync(catalog, packageId, repoId, unknown))
+            if (await TryEnableAndWaitAsync(catalog, packageId, repoId, unknown) ||
+                (!catalog.IsNotEnabled(packageId, repoId) && await OfferFilesAndWaitAsync(new[] { HubRequest.Files(repoId, repoPath) })))
             {
                 catalog = await GetCatalogAsync();
             }
 
-            return FindDataFile(catalog, packageId, repoId, repoPath);
+            return FindDataFile(catalog, packageId, repoId, repoPath, offer: false);
         }
 
         private static async Task<bool> TryEnableAndWaitAsync(RuntimeRegistry catalog, string packageId, string repoId, bool unknownRepository)
@@ -240,7 +444,8 @@ namespace Doji.AI.ModelHub
             RuntimeRegistry catalog,
             string packageId,
             string repoId,
-            string repoPath)
+            string repoPath,
+            bool offer = true)
         {
             if (catalog.TryFindDataFile(packageId, repoId, repoPath, out var package, out var model, out var file))
             {
@@ -254,9 +459,14 @@ namespace Doji.AI.ModelHub
                 throw CreateNotEnabledException(packageId, repoId, OfferEnable(packageId, repoId));
             }
 
+            if (offer)
+            {
+                ThrowIfOffered(HubRequest.Files(repoId, repoPath));
+            }
+
             var owner = packageId == null ? string.Empty : $" for package '{packageId}'";
             throw new FileNotFoundException(catalog.GetKnownFiles(repoId).Count == 0 && known.Count == 0
-                ? $"AI Model Hub has no model '{repoId}'{owner}. Add it to a manifest and import it in Window > AI Model Hub."
+                ? $"AI Model Hub has no model '{repoId}'{owner}. {DescribeManifestEntry(new[] { HubRequest.Files(repoId, repoPath) })}"
                 : $"AI Model Hub model '{repoId}'{owner} has no file '{repoPath}'. List it in the manifest's files. Its other files are: {string.Join(", ", known)}.");
         }
 

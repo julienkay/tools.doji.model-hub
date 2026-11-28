@@ -1,9 +1,9 @@
 # Models the code asks for (proposal)
 
-Status: partly built. [Remove "enabled"](#remove-enabled) is built: the project manifest records what a project
-uses, and the user and internal docs describe it. The load prompt, `HubRequest`, `Hub.FromPretrained(path)`, the
-hidden revisions and the **Update** button are not built yet. When all of it ships, move what stays true into the
-other documents and delete this one.
+Status: built in Model Hub, except the items that [What was deleted and what was added](#what-was-deleted-and-what-was-added)
+lists as not built. [runtime-loading.md](runtime-loading.md#load-prompt) describes the load prompt as built. The
+diffusers changes in [Diffusers, the hardest consumer](#diffusers-the-hardest-consumer) are not built yet. When they
+ship, move what stays true into the other documents and delete this one.
 
 A developer pastes a loading snippet, for example from a package README:
 
@@ -281,8 +281,14 @@ Added:
   rule, and the issue for `optional` in a project manifest
 - `model_hub_add --repo <id> [--path <path>]`, `model_hub_remove`, `ModelHubBatch.Add` and `Remove`
 - `OptionalSelectionMigration`
-- not yet: the load prompt for row 2 and row 3, `HubRequest` and `Hub.EnsureAvailableAsync(params HubRequest[])`,
-  `Hub.FromPretrained(path)`, the **Update** button, revision fields leaving the UI
+- the load prompt for row 2 and row 3 (`RuntimeModels.EditorOfferFiles`, `LoadPrompt`, `LoadPromptWindow`),
+  `HubRequest`, `Hub.EnsureAvailableAsync(params HubRequest[])` and `Hub.EnsureAvailable`,
+  `ProjectSettingsModelManifestStore.TryAddFiles`, `BackgroundSyncManager.StartForRepositories`
+- `Hub.FromPretrained(path)`, **Check for Updates…**, revision fields leaving the UI
+- not built: a local writable package as the target of a card (every card writes the project manifest); the cached
+  snapshot as the preview when offline (the card shows the network error); the load prompt in the startup prompt
+  window (it has its own utility window with the same styles); the not-enabled path still uses the older
+  `EditorOfferEnableModel` hook and its modal window for sync calls
 
 **What is lost:** the per-owner choice, where two packages that declare one repository can turn on different files.
 This is acceptable. The cache and the build bundle each file once already, a load without a package id already

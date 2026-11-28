@@ -73,6 +73,14 @@ Read a listed config or tokenizer file the same way:
 string config = await Hub.ReadTextAsync("owner/name", "config.json");
 ```
 
+A loader that reads several files, or files of several repos, names them all before it loads the first one. In the Editor, the user then gets one load prompt for everything missing, not one per file:
+
+```csharp
+await Hub.EnsureAvailableAsync(
+    HubRequest.Files("owner/name", "unet/model.onnx", "vae/model.onnx"),
+    HubRequest.Select("owner/other", preview => PickFilesAsync(preview))); // reads model_index.json etc.
+```
+
 Pass your package id first when another package may use the same model. To check a manifest, open Model Hub (`Window > AI Model Hub`): validation errors appear on the owning package.
 
 To download and set up the declared models from a terminal or CI, use the sibling skill `model-hub-cli` (`unity command model_hub_status`, `model_hub_sync`, `model_hub_sync_status`).

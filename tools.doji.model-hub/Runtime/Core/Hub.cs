@@ -217,6 +217,36 @@ namespace Doji.AI.ModelHub
             return EnsureAvailableAsync(null, repoId, progress, cancellationToken);
         }
 
+        /// <summary>
+        /// Makes the files of several repositories available before a loader reads them. In the Editor, one prompt
+        /// asks for every repository and file that the project does not list or has not downloaded, then this waits
+        /// for the download. In players it downloads the files that are delivered on first use. A loader that reads
+        /// one file needs nothing more: its lookup asks by itself.
+        /// </summary>
+        public static Task EnsureAvailableAsync(params HubRequest[] requests)
+        {
+            return RuntimeModels.EnsureAvailableAsync(requests, null, default);
+        }
+
+        /// <inheritdoc cref="EnsureAvailableAsync(HubRequest[])"/>
+        public static Task EnsureAvailableAsync(
+            IReadOnlyList<HubRequest> requests,
+            IProgress<DownloadProgress> progress = null,
+            CancellationToken cancellationToken = default)
+        {
+            return RuntimeModels.EnsureAvailableAsync(requests, progress, cancellationToken);
+        }
+
+        /// <summary>
+        /// Checks <paramref name="requests"/> without waiting, where <see cref="LoadModel(string,string)"/> can load.
+        /// In the Editor, missing files open the load prompt, and the call fails at once: load again when the download
+        /// is done, or use <see cref="EnsureAvailableAsync(HubRequest[])"/>.
+        /// </summary>
+        public static void EnsureAvailable(params HubRequest[] requests)
+        {
+            RuntimeModels.EnsureAvailable(requests);
+        }
+
         public static async Task EnsureAvailableAsync(
             string packageId,
             string repoId,

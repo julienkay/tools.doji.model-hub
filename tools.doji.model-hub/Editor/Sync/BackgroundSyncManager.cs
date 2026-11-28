@@ -166,6 +166,20 @@ namespace Doji.AI.ModelHub.Editor
         }
 
         /// <summary>
+        /// Starts one sync for several repositories, at whatever revision the project requests, for the load prompt.
+        /// </summary>
+        internal static SyncStartResult StartForRepositories(IReadOnlyCollection<string> repositories, SyncOperationMode mode)
+        {
+            var set = new HashSet<string>(repositories ?? Array.Empty<string>(), StringComparer.OrdinalIgnoreCase);
+            return Start(
+                dependency => dependency != null && set.Contains(dependency.Repository),
+                mode,
+                allowResumePersistedState: false,
+                scopeRepository: set.Count == 1 ? set.First() : null,
+                logWhenNothingStarts: false);
+        }
+
+        /// <summary>
         /// Starts a sync for tools: every model, or one repository at whatever revision the project requests. A
         /// sync of every model resumes a saved queue; a sync of one repository starts a new one. Logs nothing when
         /// nothing starts, because the result says why.

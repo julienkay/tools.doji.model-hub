@@ -54,6 +54,41 @@ namespace Doji.AI.ModelHub.Editor.Tests
         }
 
         /// <summary>
+        /// A build bundles only the files the project uses. An optional file that was set up before and is no longer
+        /// listed in the project manifest is neither bundled nor listed.
+        /// </summary>
+        [Test]
+        public void Build_LeavesOutOptionalFilesTheProjectDoesNotUse()
+        {
+            var package = Use(OptionalPackage("tools.doji.a"));
+
+            var plan = Plan(ModelDelivery.Bundle, Ready(package, OnnxFile("onnx/small.onnx"), OnnxFile("onnx/large.onnx")));
+
+            Assert.That(plan.Problems, Is.Empty);
+            Assert.That(plan.BundledFiles.Select(file => file.RelativePath), Is.EqualTo(new[] { "model-hub/models/doji/test-model/onnx/small.sentis" }));
+            Assert.That(plan.Registry.packages.Single().models.Single().files.Select(file => file.repoPath), Is.EqualTo(new[] { "onnx/small.onnx" }));
+        }
+
+        /// <summary>
+        /// A file that only the project manifest lists is found for the package that declares it optional, with and
+        /// without a package id.
+        /// </summary>
+        [Test]
+        public void Build_FindsAnOptionalFileThatTheProjectManifestLists()
+        {
+            var package = Use(
+                OptionalPackage("tools.doji.a"),
+                new DiscoveredModelDependency(
+                    ProjectManifestDiscovery.ProjectSettingsManifestOwnerId, "Project Settings", "project", _projectRoot, "manifest.json",
+                    new ModelDependencyDefinition("doji/test-model", null, new[] { new ModelDependencyFileDefinition("onnx/large.onnx") })));
+
+            var registry = Plan(ModelDelivery.Bundle, Ready(package, OnnxFile("onnx/small.onnx"), OnnxFile("onnx/large.onnx"))).Registry;
+
+            Assert.That(registry.TryFind("tools.doji.a", "doji/test-model", "onnx/large.onnx", out _, out _, out _), Is.True);
+            Assert.That(registry.TryFind(null, "doji/test-model", "onnx/large.onnx", out _, out _, out _), Is.True);
+        }
+
+        /// <summary>
         /// Verifies two packages that use the same runtime model bundle it once.
         /// </summary>
         [Test]
@@ -450,6 +485,50 @@ namespace Doji.AI.ModelHub.Editor.Tests
                     Repository = repository,
                     ResolvedCommitHash = "abc123",
                     RuntimeFiles = new[] { file }
+                });
+        }
+
+        private static DiscoveredModelDependency OptionalPackage(string packageId)
+        {
+            return new DiscoveredModelDependency(
+                packageId, packageId, "1.0.0", $"/tmp/{packageId}", $"/tmp/{packageId}/model-hub-manifest.json",
+                new ModelDependencyDefinition("doji/test-model", "main", new[]
+                {
+                    new ModelDependencyFileDefinition("onnx/small.onnx"),
+                    new ModelDependencyFileDefinition("onnx/large.onnx", true)
+                }));
+        }
+
+        /// <summary>
+        /// Applies the project manifest entries to the package dependency, as discovery does, and returns the package's.
+        /// </summary>
+        private static DiscoveredModelDependency Use(params DiscoveredModelDependency[] dependencies)
+        {
+            return EditorManifestDiscovery
+                .ApplyProjectManifestUse(new DiscoveryReport(dependencies, Array.Empty<ManifestDiscoveryIssue>()))
+                .Dependencies
+                .Single(dependency => !ProjectManifestDiscovery.IsProjectManifestOwnerId(dependency.PackageId));
+        }
+
+        private static DependencyStatus Ready(DiscoveredModelDependency dependency, params ImportedRuntimeFileMetadata[] files)
+        {
+            return new DependencyStatus(
+                dependency,
+                DependencyState.Ready,
+                DependencyReasonCode.None,
+                "Ready.",
+                null,
+                null,
+                null,
+                null,
+                files[0].FilePath,
+                null,
+                null,
+                new SharedImportMetadata
+                {
+                    Repository = dependency.Repository,
+                    ResolvedCommitHash = "abc123",
+                    RuntimeFiles = files
                 });
         }
 

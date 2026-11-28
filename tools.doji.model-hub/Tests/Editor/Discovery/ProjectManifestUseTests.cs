@@ -68,6 +68,26 @@ namespace Doji.AI.ModelHub.Editor.Tests
         }
 
         /// <summary>
+        /// A MiDaS-shaped package (one required file, many optional variants) selects and syncs only the required file
+        /// until the project manifest lists a variant, and then only that variant on top.
+        /// </summary>
+        [Test]
+        public void MidasShapedPackage_UsesOnlyTheRequiredFileUntilTheProjectListsAVariant()
+        {
+            var variants = Enumerable.Range(0, 11).Select(index => Optional($"onnx/variant_{index}.onnx")).ToArray();
+            var package = Package("tools.doji.midas", new[] { Required("onnx/small.onnx") }.Concat(variants).ToArray());
+
+            var unused = Apply(package).Dependencies.Single();
+            Assert.That(unused.SelectedFiles, Is.EqualTo(new[] { "onnx/small.onnx" }));
+            var plan = BackgroundSyncManager.BuildSyncPlan(Apply(package), null, SyncOperationMode.Full).Single();
+            Assert.That(plan.IsPending, Is.True);
+            Assert.That(plan.Dependency.SelectedFiles, Is.EqualTo(new[] { "onnx/small.onnx" }));
+
+            var used = Apply(package, ProjectEntry(null, Required("onnx/variant_3.onnx"))).Dependencies.Single();
+            Assert.That(used.SelectedFiles, Is.EquivalentTo(new[] { "onnx/small.onnx", "onnx/variant_3.onnx" }));
+        }
+
+        /// <summary>
         /// A project entry without files adds a package's optional model with its required files.
         /// </summary>
         [Test]

@@ -74,6 +74,13 @@ namespace Doji.AI.ModelHub.Editor
 
                     var label = $"{dependency.Repository} ({dependency.PackageDisplayName ?? dependency.PackageId})";
                     var runtimeFiles = status.Shared?.RuntimeFiles ?? Array.Empty<ImportedRuntimeFileMetadata>();
+                    if (dependency.FileEntries.Count > 0)
+                    {
+                        // The import record can keep an optional file that the project used before and no longer
+                        // lists. The build takes only the files the dependency selects now.
+                        var selected = new HashSet<string>(dependency.SelectedFiles, StringComparer.Ordinal);
+                        runtimeFiles = runtimeFiles.Where(file => selected.Contains(file.RepoPath)).ToArray();
+                    }
                     // A ready selection of GGUF files only has no runtime model files, only data files.
                     if (status.State != DependencyState.Ready)
                     {

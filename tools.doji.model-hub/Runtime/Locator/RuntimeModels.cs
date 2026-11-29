@@ -28,15 +28,8 @@ namespace Doji.AI.ModelHub
         internal static Func<RuntimeRegistry> EditorCatalog { get; set; }
 
         /// <summary>
-        /// Editor hook, null in players: asks the user to enable an optional model that is not enabled
-        /// and to download it. Arguments are the package id (or null) and the repository id. Returns true when the user
-        /// enabled the model and its sync started. It returns false in batch mode, where no one can answer.
-        /// </summary>
-        internal static Func<string, string, bool> EditorOfferEnableModel { get; set; }
-
-        /// <summary>
-        /// Editor hook, null in players: shows the load prompt for files that the project does not list, or that are
-        /// listed and not downloaded yet. It never blocks: the task completes when the user decides, with true when
+        /// Editor hook, null in players: shows the load prompt for files that the project does not list (also the files
+        /// of an optional model that the project does not use), or that are listed and not downloaded yet. It never blocks: the task completes when the user decides, with true when
         /// the files were added and their sync started. It completes with false at once in batch mode, where no one
         /// can answer.
         /// </summary>
@@ -141,14 +134,14 @@ namespace Doji.AI.ModelHub
             }
 
             var known = catalog.GetKnownFiles(repoId);
-            if (catalog.IsNotEnabled(packageId, repoId) && (known.Count == 0 || packageId != null))
-            {
-                throw CreateNotEnabledException(packageId, repoId, OfferEnable(packageId, repoId));
-            }
-
             if (offer)
             {
-                ThrowIfOffered(HubRequest.Files(repoId, repoPath));
+                ThrowIfOffered(HubRequest.Files(repoId, repoPath).ForPackage(packageId));
+            }
+
+            if (catalog.IsNotEnabled(packageId, repoId) && (known.Count == 0 || packageId != null))
+            {
+                throw CreateNotEnabledException(packageId, repoId);
             }
 
             var owner = packageId == null ? string.Empty : $" for package '{packageId}'";
@@ -220,7 +213,7 @@ namespace Doji.AI.ModelHub
                     .ToArray();
                 if (paths.Length > 0)
                 {
-                    missing.Add(HubRequest.Files(request.RepoId, paths));
+                    missing.Add(HubRequest.Files(request.RepoId, paths).ForPackage(request.PackageId));
                 }
             }
 
@@ -358,8 +351,7 @@ namespace Doji.AI.ModelHub
                 return (package, model, file);
             }
 
-            if (await TryEnableAndWaitAsync(catalog, packageId, repoId, catalog.GetKnownFiles(repoId).Count == 0) ||
-                (!catalog.IsNotEnabled(packageId, repoId) && await OfferFilesAndWaitAsync(new[] { HubRequest.Files(repoId, repoPath) })))
+            if (await OfferFilesAndWaitAsync(new[] { HubRequest.Files(repoId, repoPath).ForPackage(packageId) }))
             {
                 catalog = await GetCatalogAsync();
             }
@@ -382,9 +374,7 @@ namespace Doji.AI.ModelHub
                 return (package, model, file);
             }
 
-            var unknown = catalog.GetKnownFiles(repoId).Count == 0 && catalog.GetKnownDataFiles(repoId).Count == 0;
-            if (await TryEnableAndWaitAsync(catalog, packageId, repoId, unknown) ||
-                (!catalog.IsNotEnabled(packageId, repoId) && await OfferFilesAndWaitAsync(new[] { HubRequest.Files(repoId, repoPath) })))
+            if (await OfferFilesAndWaitAsync(new[] { HubRequest.Files(repoId, repoPath).ForPackage(packageId) }))
             {
                 catalog = await GetCatalogAsync();
             }
@@ -392,46 +382,12 @@ namespace Doji.AI.ModelHub
             return FindDataFile(catalog, packageId, repoId, repoPath, offer: false);
         }
 
-        private static async Task<bool> TryEnableAndWaitAsync(RuntimeRegistry catalog, string packageId, string repoId, bool unknownRepository)
-        {
-            if (!catalog.IsNotEnabled(packageId, repoId) || (!unknownRepository && packageId == null))
-            {
-                return false;
-            }
-
-            if (!OfferEnable(packageId, repoId))
-            {
-                throw CreateNotEnabledException(packageId, repoId, false);
-            }
-
-            if (EditorWaitForSync == null || !await EditorWaitForSync())
-            {
-                throw new InvalidOperationException(
-                    $"AI Model Hub enabled the optional model '{repoId}', but its download did not finish. See Window > AI Model Hub, then load it again.");
-            }
-
-            return true;
-        }
-
-        private static bool OfferEnable(string packageId, string repoId)
-        {
-            // The Editor hook itself declines in batch mode, where no one can answer a dialog.
-            return Application.isEditor && EditorOfferEnableModel != null &&
-                EditorOfferEnableModel(packageId, repoId);
-        }
-
         /// <summary>
-        /// The error for loading an optional model that the project did not enable: it names the model and says how to
-        /// enable it.
+        /// The error for loading an optional model that the project does not use: it names the model and says how to
+        /// add it.
         /// </summary>
-        internal static InvalidOperationException CreateNotEnabledException(string packageId, string repoId, bool enabledNow)
+        internal static InvalidOperationException CreateNotEnabledException(string packageId, string repoId)
         {
-            if (enabledNow)
-            {
-                return new InvalidOperationException(
-                    $"AI Model Hub added the optional model '{repoId}' to the project manifest and started its download. Load it again when the download finishes, or use Hub.LoadModelAsync, which waits for it.");
-            }
-
             var owner = packageId == null ? string.Empty : $" of package '{packageId}'";
             var rebuild = Application.isEditor ? string.Empty : " Then build the player again.";
             return new InvalidOperationException(
@@ -453,15 +409,15 @@ namespace Doji.AI.ModelHub
             }
 
             var known = catalog.GetKnownDataFiles(repoId);
+            if (offer)
+            {
+                ThrowIfOffered(HubRequest.Files(repoId, repoPath).ForPackage(packageId));
+            }
+
             if (catalog.IsNotEnabled(packageId, repoId) &&
                 ((catalog.GetKnownFiles(repoId).Count == 0 && known.Count == 0) || packageId != null))
             {
-                throw CreateNotEnabledException(packageId, repoId, OfferEnable(packageId, repoId));
-            }
-
-            if (offer)
-            {
-                ThrowIfOffered(HubRequest.Files(repoId, repoPath));
+                throw CreateNotEnabledException(packageId, repoId);
             }
 
             var owner = packageId == null ? string.Empty : $" for package '{packageId}'";

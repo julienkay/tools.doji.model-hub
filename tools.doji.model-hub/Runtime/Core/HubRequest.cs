@@ -42,6 +42,20 @@ namespace Doji.AI.ModelHub
         internal Func<HubRepositoryPreview, Task<IReadOnlyList<string>>> Selector { get; }
 
         /// <summary>
+        /// The package whose code loads the files, when the load names one. The Editor can then add the files to that
+        /// package's manifest, when it is a local package.
+        /// </summary>
+        internal string PackageId { get; private set; }
+
+        /// <summary>
+        /// The same request, made by the code of <paramref name="packageId"/>.
+        /// </summary>
+        internal HubRequest ForPackage(string packageId)
+        {
+            return new HubRequest(RepoId, RepoPaths, Selector) { PackageId = string.IsNullOrWhiteSpace(packageId) ? null : packageId };
+        }
+
+        /// <summary>
         /// The loader knows its files. Without files, the request asks for the files the manifests list, and in the
         /// Editor lets the user choose them when no manifest lists the repository.
         /// </summary>

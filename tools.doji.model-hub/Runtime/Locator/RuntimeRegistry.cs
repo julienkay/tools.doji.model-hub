@@ -268,17 +268,40 @@ namespace Doji.AI.ModelHub
         }
 
         /// <summary>
-        /// Finds a model file. With a package id, only that package's models are searched. Without one, the first model
-        /// of that repository that has the file is used.
+        /// Whether <paramref name="ownerId"/> is the owner id of a project manifest (Project Settings or a project
+        /// manifest asset) rather than a package.
+        /// </summary>
+        public static bool IsProjectOwner(string ownerId)
+        {
+            return string.Equals(ownerId, "project", StringComparison.Ordinal) ||
+                string.Equals(ownerId, "project-settings-manifest", StringComparison.Ordinal) ||
+                (!string.IsNullOrWhiteSpace(ownerId) && ownerId.StartsWith("project-manifest-", StringComparison.Ordinal));
+        }
+
+        /// <summary>
+        /// The package entries a lookup searches, in order. With a package id: that package, then the project
+        /// manifests, so files the project adds for a package's code load too. Without one: every entry.
+        /// </summary>
+        private IEnumerable<RuntimePackageEntry> GetOwners(string packageId)
+        {
+            var all = (packages ?? Array.Empty<RuntimePackageEntry>()).Where(entry => entry != null).ToArray();
+            if (packageId == null)
+            {
+                return all;
+            }
+
+            return all.Where(entry => string.Equals(entry.packageId, packageId, StringComparison.Ordinal))
+                .Concat(all.Where(entry => !string.Equals(entry.packageId, packageId, StringComparison.Ordinal) && IsProjectOwner(entry.packageId)));
+        }
+
+        /// <summary>
+        /// Finds a model file. With a package id, that package's models are searched, then the project manifests'.
+        /// Without one, the first model of that repository that has the file is used.
         /// </summary>
         public bool TryFind(string packageId, string repoId, string repoPath, out RuntimePackageEntry package, out RuntimeModelEntry model, out RuntimeModelFile file)
         {
-            foreach (var candidatePackage in packages ?? Array.Empty<RuntimePackageEntry>())
+            foreach (var candidatePackage in GetOwners(packageId))
             {
-                if (packageId != null && !string.Equals(candidatePackage?.packageId, packageId, StringComparison.Ordinal))
-                {
-                    continue;
-                }
 
                 foreach (var candidateModel in candidatePackage?.models ?? Array.Empty<RuntimeModelEntry>())
                 {
@@ -309,12 +332,8 @@ namespace Doji.AI.ModelHub
         /// </summary>
         public bool TryFindDataFile(string packageId, string repoId, string repoPath, out RuntimePackageEntry package, out RuntimeModelEntry model, out RuntimeDataFile file)
         {
-            foreach (var candidatePackage in packages ?? Array.Empty<RuntimePackageEntry>())
+            foreach (var candidatePackage in GetOwners(packageId))
             {
-                if (packageId != null && !string.Equals(candidatePackage?.packageId, packageId, StringComparison.Ordinal))
-                {
-                    continue;
-                }
 
                 foreach (var candidateModel in candidatePackage?.models ?? Array.Empty<RuntimeModelEntry>())
                 {

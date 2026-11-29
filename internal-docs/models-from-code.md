@@ -1,7 +1,7 @@
 # Models the code asks for (proposal)
 
-Status: built in Model Hub, except the items that [What was deleted and what was added](#what-was-deleted-and-what-was-added)
-lists as not built. [runtime-loading.md](runtime-loading.md#load-prompt) describes the load prompt as built. The
+Status: built in Model Hub. [What was deleted and what was added](#what-was-deleted-and-what-was-added) lists what
+was built differently. [runtime-loading.md](runtime-loading.md#load-prompt) describes the load prompt as built. The
 diffusers changes in [Diffusers, the hardest consumer](#diffusers-the-hardest-consumer) are not built yet. When they
 ship, move what stays true into the other documents and delete this one.
 
@@ -285,10 +285,16 @@ Added:
   `HubRequest`, `Hub.EnsureAvailableAsync(params HubRequest[])` and `Hub.EnsureAvailable`,
   `ProjectSettingsModelManifestStore.TryAddFiles`, `BackgroundSyncManager.StartForRepositories`
 - `Hub.FromPretrained(path)`, **Check for Updates…**, revision fields leaving the UI
-- not built: a local writable package as the target of a card (every card writes the project manifest); the cached
-  snapshot as the preview when offline (the card shows the network error); the load prompt in the startup prompt
-  window (it has its own utility window with the same styles); the not-enabled path still uses the older
-  `EditorOfferEnableModel` hook and its modal window for sync calls
+- a local package as the target of a card (`HubRequest.PackageId`, `Card.Package`,
+  `LocalPackageManifestStore.TryAddFiles`), offered only when the package's own code loads files its manifest does
+  not declare
+- a lookup with a package id falls back to the project manifests' entries (`RuntimeRegistry.IsProjectOwner`), so the
+  files a card writes to the project manifest load for package code too
+- the cached snapshot as the preview when Hugging Face does not answer (`LoadPrompt.TryLoadFromCacheAsync`)
+- deleted: `RuntimeModels.EditorOfferEnableModel`, `OptionalModelPrompt` and the modal
+  `AutoPromptWindow.ShowOptionalModel`; an optional model the project does not use asks through the load prompt
+- built differently: the load prompt has its own utility window with the styles of the startup prompt, not a card in
+  the startup prompt window
 
 **What is lost:** the per-owner choice, where two packages that declare one repository can turn on different files.
 This is acceptable. The cache and the build bundle each file once already, a load without a package id already

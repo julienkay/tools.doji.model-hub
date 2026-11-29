@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -19,9 +20,12 @@ namespace Doji.AI.ModelHub.Editor.Tests
         private TestCacheScope _cacheScope;
         private string _rootDirectory;
 
+        private Func<IReadOnlyList<HubRequest>, Task<bool>> _offerFiles;
+
         [SetUp]
         public void SetUp()
         {
+            _offerFiles = RuntimeModels.EditorOfferFiles;
             _rootDirectory = Path.Combine(Path.GetTempPath(), "Doji.ModelHub.OptionalModelTests", Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(_rootDirectory);
             _cacheScope = new TestCacheScope(Path.Combine(_rootDirectory, "SharedCache"));
@@ -33,7 +37,7 @@ namespace Doji.AI.ModelHub.Editor.Tests
             ModelHubAutomation.StatusReportOverride = null;
             ModelHubAutomation.SetModelEnabledOverride = null;
             RuntimeModels.RegistryOverride = null;
-            RuntimeModels.EditorOfferEnableModel = OptionalModelPrompt.OfferEnable;
+            RuntimeModels.EditorOfferFiles = _offerFiles;
             RuntimeModels.ResetForTests();
             _cacheScope?.Dispose();
             _cacheScope = null;
@@ -277,7 +281,7 @@ namespace Doji.AI.ModelHub.Editor.Tests
         public void Load_NotEnabledModel_ThrowsErrorThatSaysHowToEnable()
         {
             UseRegistry();
-            RuntimeModels.EditorOfferEnableModel = (_, _) => false;
+            RuntimeModels.EditorOfferFiles = _ => Task.FromResult(false);
 
             var exception = Assert.Throws<InvalidOperationException>(() => Hub.LoadModel(Repository, ModelFile));
 
@@ -285,26 +289,26 @@ namespace Doji.AI.ModelHub.Editor.Tests
         }
 
         [Test]
-        public void Load_NotEnabledModel_AfterConsent_SaysDownloadStarted()
+        public void Load_NotEnabledModel_OpensTheLoadPrompt()
         {
             UseRegistry();
-            string offeredRepository = null;
-            RuntimeModels.EditorOfferEnableModel = (_, repoId) =>
+            HubRequest offered = null;
+            RuntimeModels.EditorOfferFiles = requests =>
             {
-                offeredRepository = repoId;
-                return true;
+                offered = requests.Single();
+                return new TaskCompletionSource<bool>().Task;
             };
 
             var exception = Assert.Throws<InvalidOperationException>(() => Hub.ReadFile(Repository, "config.json"));
 
-            Assert.That(offeredRepository, Is.EqualTo(Repository));
-            Assert.That(exception.Message, Does.Contain("started its download"));
+            Assert.That(offered.ToString(), Is.EqualTo($"{Repository}: config.json"));
+            Assert.That(exception.Message, Does.Contain("asks whether to add or download"));
         }
 
         [Test]
         public void NotEnabledError_ForPlayers_NamesModelAndHowToEnable()
         {
-            var exception = RuntimeModels.CreateNotEnabledException("tools.doji.optional", Repository, false);
+            var exception = RuntimeModels.CreateNotEnabledException("tools.doji.optional", Repository);
 
             Assert.That(exception.Message, Does.Contain(Repository).And.Contain("tools.doji.optional").And.Contain("Window > AI Model Hub"));
         }

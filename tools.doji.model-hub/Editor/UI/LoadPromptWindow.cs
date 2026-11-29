@@ -134,12 +134,34 @@ namespace Doji.AI.ModelHub.Editor
                 var size = UiKit.FormatBytes(card.DownloadBytes);
                 var count = card.Files.Count == 1 ? "1 file" : $"{card.Files.Count} files";
                 body.Add(UiKit.Text(card.Files.Count == 0
-                    ? "Choose the files to use."
+                    ? card.DeclaredByPackage
+                        ? $"The files that the package declares{(card.DownloadBytes > 0 ? $", {size} to download" : string.Empty)}."
+                        : "Choose the files to use."
                     : $"{count}{(string.IsNullOrWhiteSpace(size) || card.DownloadBytes == 0 ? string.Empty : $", {size} to download")}: {string.Join(", ", card.Files)}", "sp-model__detail"));
             }
 
+            if (card.Offline && !card.Loading)
+            {
+                body.Add(UiKit.Text("Hugging Face does not answer. The card shows the files in the cache.", "sp-model__detail"));
+            }
+
+            if (!card.Listed && card.Package.HasValue)
+            {
+                var project = "This project";
+                var package = card.Package.Value.Label;
+                var target = new PopupField<string>("Add to", new List<string> { package, project }, card.UsePackage ? package : project);
+                target.AddToClassList("sp-model__detail");
+                target.tooltip = "The package manifest ships the files with the package. The project manifest keeps them in this project.";
+                target.RegisterValueChangedCallback(change =>
+                {
+                    card.UsePackage = change.newValue == package;
+                    Rebuild();
+                });
+                body.Add(target);
+            }
+
             row.Add(body);
-            if (!card.Listed && !card.Loading && card.Error == null && card.Request.RepoPaths.Count == 0 && card.Request.Selector == null)
+            if (!card.Listed && !card.DeclaredByPackage && !card.Loading && card.Error == null && card.Request.RepoPaths.Count == 0 && card.Request.Selector == null)
             {
                 Button choose = null;
                 choose = UiKit.Button("Choose Files…", () => UnityEditor.PopupWindow.Show(choose.worldBound, new FileSelectionPopup(

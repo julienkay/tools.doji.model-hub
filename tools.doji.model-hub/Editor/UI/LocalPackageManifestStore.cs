@@ -110,6 +110,43 @@ namespace Doji.AI.ModelHub.Editor
             return TryWriteManifest(package, version, drafts, out errorMessage);
         }
 
+        /// <summary>
+        /// Adds <paramref name="files"/> to the package's entry of <paramref name="modelId"/> as required files, or
+        /// creates the entry at <paramref name="revision"/>. An existing entry keeps its revision; an entry without
+        /// files already uses every file, so it stays as it is.
+        /// </summary>
+        internal static bool TryAddFiles(LocalPackageOption package, string modelId, string revision, IReadOnlyList<string> files, out string errorMessage)
+        {
+            if (!TryLoadManifestDrafts(package, out var version, out var drafts, out errorMessage))
+            {
+                return false;
+            }
+
+            var normalizedModelId = modelId?.Trim();
+            var normalized = ModelDependencyDefinition.NormalizeSelectedFiles(files ?? Array.Empty<string>()).ToArray();
+            var index = drafts.FindIndex(draft => string.Equals(draft.Id, normalizedModelId, StringComparison.OrdinalIgnoreCase));
+            if (index < 0)
+            {
+                drafts.Add(new ManifestModelDraft(
+                    normalizedModelId,
+                    string.IsNullOrWhiteSpace(revision) ? DefaultRevision : revision.Trim(),
+                    ToRequiredFileEntries(normalized)));
+                return TryWriteManifest(package, version, drafts, out errorMessage);
+            }
+
+            var existing = drafts[index];
+            var entries = (existing.FileEntries ?? Array.Empty<ModelDependencyFileDefinition>()).ToList();
+            var added = normalized.Where(path => entries.All(entry => !string.Equals(entry.Path, path, StringComparison.Ordinal))).ToArray();
+            if (entries.Count == 0 || added.Length == 0)
+            {
+                return true;
+            }
+
+            entries.AddRange(added.Select(path => new ModelDependencyFileDefinition(path)));
+            drafts[index] = new ManifestModelDraft(existing.Id, existing.Revision, entries.OrderBy(entry => entry.Path, StringComparer.Ordinal).ToArray(), existing.Optional);
+            return TryWriteManifest(package, version, drafts, out errorMessage);
+        }
+
         internal static string GetManifestPath(LocalPackageOption package)
         {
             return Path.Combine(package.ResolvedPath, Hub.ManifestFileName);

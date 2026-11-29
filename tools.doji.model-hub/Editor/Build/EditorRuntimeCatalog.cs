@@ -16,8 +16,7 @@ namespace Doji.AI.ModelHub.Editor
         static EditorRuntimeCatalog()
         {
             RuntimeModels.EditorCatalog = Get;
-            RuntimeModels.EditorOfferEnableModel = OptionalModelPrompt.OfferEnable;
-            RuntimeModels.EditorWaitForSync = OptionalModelPrompt.WaitForSyncAsync;
+            RuntimeModels.EditorWaitForSync = LoadPrompt.WaitForSyncAsync;
             RuntimeModels.EditorOfferFiles = LoadPrompt.OfferFiles;
             BackgroundSyncManager.SyncStateChanged += Invalidate;
             EditorApplication.projectChanged += Invalidate;

@@ -123,10 +123,7 @@ namespace Doji.AI.ModelHub.Editor
 
         internal static bool IsProjectManifestOwnerId(string ownerId)
         {
-            return string.Equals(ownerId, ProjectManifestAssetFallbackOwnerId, StringComparison.Ordinal) ||
-                string.Equals(ownerId, ProjectSettingsManifestOwnerId, StringComparison.Ordinal) ||
-                (!string.IsNullOrWhiteSpace(ownerId) &&
-                 ownerId.StartsWith(ProjectManifestOwnerIdPrefix, StringComparison.Ordinal));
+            return RuntimeRegistry.IsProjectOwner(ownerId);
         }
 
         internal static bool IsProjectSettingsManifestOwnerId(string ownerId)

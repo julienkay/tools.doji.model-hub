@@ -179,6 +179,10 @@ Runtime loading and builds:
   - `Hub.EnsureAvailableAsync(HubRequest...)` asks once for everything missing; a decline names the manifest entry
   - a sync load fails at once while the prompt is open, and without a prompt throws the not-listed error
   - prompt cards tell listed from unlisted requests; **Apply** writes and merges the project manifest; button labels; a decline lasts for the session
+  - an optional package model adds without a file choice and lists only the files the package does not require
+  - offline, a card reads the cached snapshot and runs the selector on it
+  - a lookup with a package id finds project manifest files, not another package's
+  - the code of a local package gets that package as the target; optional package files and installed packages do not
 - `tools.doji.model-hub/Tests/Editor/RuntimeLocator/RuntimeLocatorPathTests.cs`
   - runtime path mapping matches the build layout
 - `tools.doji.model-hub/Tests/Editor/Build/RuntimeRegistryBuilderTests.cs`

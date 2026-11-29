@@ -183,10 +183,13 @@ When code in the Editor loads a file that no manifest lists, or a listed file th
 
 - The primary button says **Add to Project and Download**, **Add to Project** when every file is in the cache already, or **Download** when the manifests list every file. It writes the files to the project manifest, `ProjectSettings/Packages/tools.doji.model-hub/model-hub-manifest.json`, and starts the download. Commit that file so your team gets the same files.
 - **Choose Files…** appears when the code named no files. Check the files to add.
+- **Add to** appears when the code of a package in this project's `Packages` folder loads files that its manifest does not declare. Choose the package to ship the files with it, or **This project**.
 - **Open in AI Model Hub** opens Model Hub.
 - **Cancel**, or closing the prompt, fails the load. The prompt does not ask again for these models until you restart the Editor.
 
-The prompt adds only the files that the code asked for. A model that a package declares follows that package's version. Another model is pinned to the version that the prompt showed. See [Load a model the project does not list](import-cache-runtime.md#load-a-model-the-project-does-not-list).
+The prompt adds only the files that the code asked for. An optional model that a package declares needs no file choice: the prompt adds it with the files the package requires. A model that a package declares follows that package's version. Another model is pinned to the version that the prompt showed.
+
+When Hugging Face does not answer, a card shows the files in the download cache, and offers only those. See [Load a model the project does not list](import-cache-runtime.md#load-a-model-the-project-does-not-list).
 
 ## Project Settings
 

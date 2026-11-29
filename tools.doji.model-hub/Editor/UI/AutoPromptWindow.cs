@@ -10,7 +10,7 @@ namespace Doji.AI.ModelHub.Editor
     /// <summary>
     /// Setup prompt: lists the models that need a download or a new conversion, says what each costs, and starts the
     /// work on one click. Models that only need this project's records are set up without it, by <see cref="AutoImport"/>.
-    /// It also asks, as a modal window, whether to enable one optional model that code loads (<see cref="ShowOptionalModel"/>).
+    /// Code that loads a model the project does not have asks through <see cref="LoadPrompt"/> instead.
     /// </summary>
     internal sealed class AutoPromptWindow : EditorWindow
     {
@@ -18,7 +18,6 @@ namespace Doji.AI.ModelHub.Editor
         private const float WindowWidth = 480f;
 
         private PromptViewModel _viewModel;
-        private Action<OptionalModelChoice> _onOptionalChoice;
         private readonly HashSet<string> _checkedOptional = new(StringComparer.Ordinal);
         private Button _primaryButton;
 
@@ -30,18 +29,7 @@ namespace Doji.AI.ModelHub.Editor
         internal enum PromptPrimaryAction
         {
             StartSync,
-            OpenModelHub,
-            EnableOptionalModel
-        }
-
-        /// <summary>
-        /// What the user chose in the optional-model prompt. Closing the window is <see cref="Cancel"/>.
-        /// </summary>
-        internal enum OptionalModelChoice
-        {
-            Cancel,
-            Enable,
-            OpenInModelHub
+            OpenModelHub
         }
 
         internal static void ShowWindow(StatusReport report)
@@ -65,32 +53,6 @@ namespace Doji.AI.ModelHub.Editor
             window.minSize = new Vector2(WindowWidth, 220f);
             window.ShowUtility();
             window.Focus();
-        }
-
-        /// <summary>
-        /// Shows the prompt for one optional model that is not enabled, with <paramref name="dependents"/> as its owners,
-        /// and blocks until the user decides. The caller enables the model; this window only asks.
-        /// </summary>
-        internal static OptionalModelChoice ShowOptionalModel(ModelHubItem item, IReadOnlyList<DependencyStatus> dependents)
-        {
-            GetOpenWindow()?.Close();
-
-            var choice = OptionalModelChoice.Cancel;
-            var window = CreateInstance<AutoPromptWindow>();
-            window.titleContent = new GUIContent(ModelHubWindow.Title);
-            window._viewModel = BuildOptionalModelViewModel(item, dependents);
-            window._onOptionalChoice = selected => choice = selected;
-            window.EnsureModelCard(item, dependents);
-            const float height = 300f;
-            var main = EditorGUIUtility.GetMainWindowPosition();
-            window.position = new Rect(
-                main.x + ((main.width - WindowWidth) * 0.5f),
-                main.y + ((main.height - height) * 0.5f),
-                WindowWidth,
-                height);
-            window.minSize = new Vector2(WindowWidth, 220f);
-            window.ShowModalUtility();
-            return choice;
         }
 
         /// <summary>
@@ -192,54 +154,6 @@ namespace Doji.AI.ModelHub.Editor
             }
         }
 
-        /// <summary>
-        /// Asks the Hub for the model card of the optional model when the prompt does not know it yet.
-        /// </summary>
-        private void EnsureModelCard(ModelHubItem item, IReadOnlyList<DependencyStatus> dependents)
-        {
-            var dependency = dependents?.FirstOrDefault()?.Dependency;
-            if (item == null || item.ModelCard != null || dependency == null)
-            {
-                return;
-            }
-
-            new RemoteSnapshotSizeEstimateService().EnsureEstimateLookup(dependency, () =>
-            {
-                if (this == null)
-                {
-                    return;
-                }
-
-                var refreshed = GetHubItems();
-                if (!refreshed.TryGetValue(item.Repository, out var refreshedItem))
-                {
-                    return;
-                }
-
-                _viewModel = BuildOptionalModelViewModel(refreshedItem, refreshedItem.NotEnabledDependents
-                    .Where(status => dependents.Any(candidate => ReferenceEquals(candidate.Dependency, status.Dependency) ||
-                        string.Equals(candidate.Dependency.PackageId, status.Dependency.PackageId, StringComparison.Ordinal)))
-                    .ToArray());
-                rootVisualElement.Clear();
-                CreateGUI();
-            });
-        }
-
-        private void OnDestroy()
-        {
-            Choose(OptionalModelChoice.Cancel);
-        }
-
-        /// <summary>
-        /// Reports the first choice of the optional-model prompt; later calls, such as closing after a choice, do nothing.
-        /// </summary>
-        private void Choose(OptionalModelChoice choice)
-        {
-            var callback = _onOptionalChoice;
-            _onOptionalChoice = null;
-            callback?.Invoke(choice);
-        }
-
         private void CreateGUI()
         {
             if (_viewModel == null)
@@ -298,19 +212,8 @@ namespace Doji.AI.ModelHub.Editor
             {
                 footer.Add(UiKit.Button(_viewModel.OpenLabel, () =>
                 {
-                    var repository = _viewModel.OpenRepository;
-                    var revision = _viewModel.OpenRevision;
-                    if (string.IsNullOrWhiteSpace(repository))
-                    {
-                        ModelHubWindow.OpenWindow();
-                        Close();
-                        return;
-                    }
-
-                    // Close the modal prompt first, so Model Hub opens as a normal window.
-                    Choose(OptionalModelChoice.OpenInModelHub);
+                    ModelHubWindow.OpenWindow();
                     Close();
-                    EditorApplication.delayCall += () => ModelHubWindow.OpenWindow(repository, revision);
                 }));
             }
 
@@ -427,14 +330,6 @@ namespace Doji.AI.ModelHub.Editor
 
         private void RunPrimaryAction()
         {
-            if (_viewModel.PrimaryAction == PromptPrimaryAction.EnableOptionalModel)
-            {
-                // The caller enables the model and starts its sync once the modal window returns.
-                Choose(OptionalModelChoice.Enable);
-                Close();
-                return;
-            }
-
             if (_viewModel.PrimaryAction == PromptPrimaryAction.StartSync)
             {
                 if (_checkedOptional.Count > 0)
@@ -568,23 +463,6 @@ namespace Doji.AI.ModelHub.Editor
         }
 
         /// <summary>
-        /// The prompt for one optional model that is not enabled: one card, a body from
-        /// <see cref="OptionalModelPrompt.BuildMessage"/>, and Enable (and Download) as the primary action.
-        /// </summary>
-        internal static PromptViewModel BuildOptionalModelViewModel(ModelHubItem item, IReadOnlyList<DependencyStatus> dependents)
-        {
-            var entry = BuildOptionalEntry(item, dependents);
-            return BuildOptionalModelViewModel(
-                entry.Repository,
-                item.RequestedRevision,
-                entry.Owners,
-                entry.ManifestPaths,
-                item.PendingDownloadBytes,
-                entry.WillConvert,
-                entry.LicenseLink);
-        }
-
-        /// <summary>
         /// One card for an optional model that is not enabled: the bytes missing from the cache, whether it converts,
         /// and its license.
         /// </summary>
@@ -620,35 +498,6 @@ namespace Doji.AI.ModelHub.Editor
                 licenseLink,
                 willConvert,
                 isOptional: true);
-        }
-
-        internal static PromptViewModel BuildOptionalModelViewModel(
-            string repository,
-            string requestedRevision,
-            IReadOnlyList<string> owners,
-            IReadOnlyList<string> manifestPaths,
-            long? pendingDownloadBytes,
-            bool willConvert,
-            ModelLink licenseLink)
-        {
-            var model = BuildOptionalEntry(repository, owners, manifestPaths, pendingDownloadBytes, willConvert, licenseLink);
-            // Name what adding does, like the setup prompt does for required models. With nothing to download or
-            // convert, adding only writes the model to the project manifest.
-            var (label, tooltip, _) = model.NeedsDownload || model.WillConvert
-                ? BuildPrimaryAction(new[] { model })
-                : ("Add to Project", "Add the model to the project manifest.", PromptPrimaryAction.EnableOptionalModel);
-            return new PromptViewModel(
-                "Use an optional AI model?",
-                OptionalModelPrompt.BuildMessage(repository),
-                new[] { model },
-                0,
-                label,
-                tooltip,
-                PromptPrimaryAction.EnableOptionalModel,
-                "Cancel",
-                "Open in AI Model Hub",
-                repository,
-                requestedRevision);
         }
 
         /// <param name="countModels">Name the number of models instead of "All", because the prompt also lists
@@ -737,15 +586,11 @@ namespace Doji.AI.ModelHub.Editor
                 PromptPrimaryAction primaryAction,
                 string dismissLabel = "Later",
                 string openLabel = "Open Model Hub",
-                string openRepository = null,
-                string openRevision = null,
                 IReadOnlyList<PromptModelEntry> optionalModels = null)
             {
                 OptionalModels = optionalModels?.ToArray() ?? Array.Empty<PromptModelEntry>();
                 DismissLabel = dismissLabel;
                 OpenLabel = openLabel;
-                OpenRepository = openRepository;
-                OpenRevision = openRevision;
                 Headline = headline;
                 Body = body;
                 Models = models?.ToArray() ?? Array.Empty<PromptModelEntry>();
@@ -769,18 +614,15 @@ namespace Doji.AI.ModelHub.Editor
             public string DismissLabel { get; }
 
             /// <summary>
-            /// The button that opens Model Hub, with <see cref="OpenRepository"/> selected when it is set.
+            /// The button that opens Model Hub.
             /// </summary>
             public string OpenLabel { get; }
-
-            public string OpenRepository { get; }
 
             /// <summary>
             /// Optional models that no owner enabled, listed below the required ones with a checkbox that starts off.
             /// Empty unless the prompt has required models to set up.
             /// </summary>
             public IReadOnlyList<PromptModelEntry> OptionalModels { get; }
-            public string OpenRevision { get; }
         }
 
         internal sealed class PromptModelEntry

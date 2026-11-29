@@ -18,7 +18,4 @@ MonoBehaviour:
   _deliveryOverrides:
   - repository: julienkay/sentis-midas
     delivery: 1
-  _enabledOptionalModels: []
-  _optionalFileSelections: []
-  _optionalSelectionsMigrated: 1
   _conversionOverrides: []

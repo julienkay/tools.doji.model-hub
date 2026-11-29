@@ -55,7 +55,6 @@ Manifest and discovery:
   - project manifest entries use packages' optional models and files (`ApplyProjectManifestUse`), own files follow
     the package revision, `optional` in a project manifest is an issue
   - `ProjectOptionalFileSelectionSource` writes and removes entries in a temporary project root
-  - `OptionalSelectionMigration` moves the old `ProjectSettings` choices
 - `tools.doji.model-hub/Tests/Editor/Discovery/PackageDiscoveryTests.cs`
   - manifest parse and normalization
   - duplicate id validation

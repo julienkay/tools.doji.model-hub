@@ -590,12 +590,6 @@ namespace Doji.AI.ModelHub
 
                 errorMessage = $"{location} has unknown property `{property.Name}`. " +
                     $"Allowed properties: {string.Join(", ", allowedProperties.Select(name => $"`{name}`"))}.";
-                if (string.Equals(property.Name, "optionalFiles", StringComparison.Ordinal))
-                {
-                    errorMessage += " `optionalFiles` was replaced by `files` entries with an `optional` flag, " +
-                        "for example `\"files\": [{ \"path\": \"onnx/model.onnx\", \"optional\": true }]`.";
-                }
-
                 return false;
             }
 

@@ -7,8 +7,7 @@ namespace Doji.AI.ModelHub.Editor.Tests
 {
     /// <summary>
     /// Covers the project manifest as the only record of the optional models and files a project uses: discovery
-    /// applies it to package manifests, the selection source writes it, and the migration moves the old Project
-    /// Settings choices into it.
+    /// applies it to package manifests, and the selection source writes it.
     /// </summary>
     internal sealed class ProjectManifestUseTests
     {
@@ -207,35 +206,6 @@ namespace Doji.AI.ModelHub.Editor.Tests
             Assert.That(used.IsEnabled, Is.True);
             Assert.That(source.SetModelEnabled(used, false), Is.True);
             Assert.That(ReadEntries(), Is.Empty);
-        }
-
-        // ---------------------------------------------------------------- Migration
-
-        /// <summary>
-        /// The migration writes enabled optional models and files to the project manifest, keeps an optional project
-        /// entry that was enabled without the flag, and removes one that was not.
-        /// </summary>
-        [Test]
-        public void Migration_MovesTheOldChoicesToTheProjectManifest()
-        {
-            var drafts = new[]
-            {
-                new ManifestModelDraft("doji/own-used", "abc", null, true),
-                new ManifestModelDraft("doji/own-unused", "abc", null, true)
-            };
-            Assert.That(ProjectSettingsModelManifestStore.TryWriteManifest(1, drafts, out _, _projectRoot), Is.True);
-
-            var lines = OptionalSelectionMigration.Run(
-                (new[] { (Project, "doji/own-used"), ("tools.doji.a", "doji/optional-model") },
-                 new[] { ("tools.doji.b", Repository, new[] { "onnx/large.onnx" }) }),
-                _projectRoot);
-
-            Assert.That(lines.Count, Is.EqualTo(4));
-            var entries = ReadEntries();
-            Assert.That(entries.Select(entry => entry.Id), Is.EquivalentTo(new[] { "doji/own-used", "doji/optional-model", Repository }));
-            Assert.That(entries.Single(entry => entry.Id == "doji/own-used").Optional, Is.False);
-            Assert.That(entries.Single(entry => entry.Id == "doji/own-used").Revision, Is.EqualTo("abc"));
-            Assert.That(entries.Single(entry => entry.Id == Repository).FileEntries.Select(file => file.Path), Is.EqualTo(new[] { "onnx/large.onnx" }));
         }
 
         // ---------------------------------------------------------------- Helpers

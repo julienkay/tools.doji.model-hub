@@ -240,31 +240,6 @@ namespace Doji.AI.ModelHub.Editor.Tests
         }
 
         /// <summary>
-        /// Verifies outdated `optionalFiles` key fails with a migration hint instead of silently
-        /// turning the dependency into a whole-repository download.
-        /// </summary>
-        [Test]
-        public void TryParse_RejectsLegacyOptionalFilesWithMigrationHint()
-        {
-            const string manifestContents = @"{
-  ""version"": 1,
-  ""models"": [
-    {
-      ""id"": ""julienkay/sentis-MiDaS"",
-      ""optionalFiles"": [ ""onnx/midas_v21_small_256.onnx"" ]
-    }
-  ]
-}";
-
-            var success = ManifestParser.TryParse(manifestContents, out var manifest, out var errorMessage);
-
-            Assert.That(success, Is.False);
-            Assert.That(manifest, Is.Null);
-            Assert.That(errorMessage, Does.Contain("Manifest model at index 0 has unknown property `optionalFiles`"));
-            Assert.That(errorMessage, Does.Contain(@"""optional"": true"));
-        }
-
-        /// <summary>
         /// Verifies unknown keys fail at root, model, and file level.
         /// </summary>
         [TestCase(@"{ ""version"": 1, ""models"": [], ""name"": ""x"" }", "Manifest root has unknown property `name`")]

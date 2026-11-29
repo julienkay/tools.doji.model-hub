@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - `IOnnxModelConverter.Convert(request, sentisPath)` writes the converted model to a file and returns no `Model`.
 - The package is now `tools.doji.model-hub`, and packages list their models in `model-hub-manifest.json`. The package is not affiliated with Hugging Face.
 - Changed import settings are stored in `ProjectSettings/Doji.AI.ModelHubSettings.asset`, next to the build delivery settings. The `AI Model Hub Optional File Selections` and `AI Model Hub Conversion Overrides` assets under `Assets/Doji/ModelHub/` are no longer read; choose those settings again in Model Hub.
-- The project manifest records the optional models and files a project uses. A project entry for a model that a package declares uses the package's optional model and the optional files it lists, for every package that declares them, and follows the package revision. Before, `ProjectSettings/Doji.AI.ModelHubSettings.asset` stored these choices per package. AI Model Hub moves the old choices to the project manifest once, when the project opens. `"optional": true` in a project manifest is now a manifest issue: a project uses every model it lists.
+- The project manifest records the optional models and files a project uses. A project entry for a model that a package declares uses the package's optional model and the optional files it lists, for every package that declares them, and follows the package revision. `"optional": true` in a project manifest is a manifest issue: a project uses every model it lists.
 - A load that names a package, such as `Hub.LoadModelAsync(packageId, repoId, repoPath)`, also finds the files that a project manifest lists. Before, it found only that package's files, so a file the project added for the package's code did not load. Another package's files still do not count.
 
 ### Added
@@ -57,7 +57,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 ### Changed
 
 - Models are ready, need a download, or need a conversion; Model Hub no longer shows an import step. AI Model Hub sets up downloaded models by itself when their converted models exist, and asks before it downloads or converts. **Needs conversion** says why: a first conversion, changed import settings, or a Sentis update with a new model format. Builds convert downloaded models without asking and never download. `Tools > Doji > AI Model Hub > Import All` is now **Set Up All Models**.
-- Downloads use the shared Hugging Face cache instead of a private `raw` folder. Existing downloads are moved on the first Editor start.
+- Downloads use the shared Hugging Face cache instead of a private `raw` folder.
 - Converted models live in a shared folder outside the project, keyed by source file, converter, and conversion settings. Nothing is written into `Assets`.
 - A whole-repository dependency on a repository with both ONNX and Sentis files is invalid. List the files you use.
 - A sync skips models that manifests request at two revisions, instead of reporting them as failed.
@@ -66,7 +66,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 ### Removed
 
 - `Hub.TryResolveRuntimeModel` and `Hub.LoadRuntimeModel`. Use `Hub.LoadModelAsync`.
-- Generated files under `Assets/StreamingAssets/model-hub/<owner>/` and `Assets/StreamingAssets/model-hub/registries/`. AI Model Hub deletes them on update.
+- Generated files under `Assets/StreamingAssets/model-hub/<owner>/` and `Assets/StreamingAssets/model-hub/registries/`.
 
 ### Fixed
 

@@ -259,8 +259,8 @@ downloads until the project adds it.
 
 Deleted:
 
-- the `ProjectSettings` accessors of `_enabledOptionalModels` and `_optionalFileSelections`. The fields stay,
-  read once by `OptionalSelectionMigration`
+- the `ProjectSettings` fields `_enabledOptionalModels` and `_optionalFileSelections`. The package has not
+  shipped, so nothing migrates them: the local projects were updated by hand
 - `EditorManifestDiscovery.ApplyProjectOptionalSelections`
 - `model_hub_set_model`, `model_hub_set_file --enabled`, `ModelHubBatch.SetModel` and its `-modelHubOwner`
 - the optional-file selections isolation in the test scope
@@ -280,7 +280,6 @@ Added:
 - `EditorManifestDiscovery.ApplyProjectManifestUse`, `DiscoveredModelDependency.DeclaredRevision`, the revision
   rule, and the issue for `optional` in a project manifest
 - `model_hub_add --repo <id> [--path <path>]`, `model_hub_remove`, `ModelHubBatch.Add` and `Remove`
-- `OptionalSelectionMigration`
 - the load prompt for row 2 and row 3 (`RuntimeModels.EditorOfferFiles`, `LoadPrompt`, `LoadPromptWindow`),
   `HubRequest`, `Hub.EnsureAvailableAsync(params HubRequest[])` and `Hub.EnsureAvailable`,
   `ProjectSettingsModelManifestStore.TryAddFiles`, `BackgroundSyncManager.StartForRepositories`
@@ -322,13 +321,6 @@ change.
 | 7. A file the project uses loads for every package that declares the repository | `MidasShapedPackage_UsesOnlyTheRequiredFileUntilTheProjectListsAVariant`, `PackageScopedLookup_FindsProjectFilesButNotOtherPackages` |
 
 Rules 1 to 4 are in `Tests/Editor/Status/OptionalUseGuardTests.cs`, with a package shaped like `julienkay/sentis-MiDaS`.
-
-### Migration
-
-Built: `OptionalSelectionMigration` runs once per project (`_optionalSelectionsMigrated`). It writes each enabled
-optional model and file to the Project Settings manifest, without a revision, and clears the old fields. It logs one
-line per model. A project manifest entry with `optional: true` that was enabled loses the flag. One that was not
-enabled is removed, with a log line that names it. Test: `Migration_MovesTheOldChoicesToTheProjectManifest`.
 
 ## Model strings
 

@@ -25,44 +25,8 @@ namespace Doji.AI.ModelHub.Editor
         [SerializeField]
         private List<DeliveryOverride> _deliveryOverrides = new();
 
-        // Earlier versions stored the optional models and files a project uses here. Read once by the migration.
-        [SerializeField]
-        private List<OptionalModelSelection> _enabledOptionalModels = new();
-
-        [SerializeField]
-        private List<OptionalFileSelection> _optionalFileSelections = new();
-
-        [SerializeField]
-        private bool _optionalSelectionsMigrated;
-
         [SerializeField]
         private List<ConversionOverride> _conversionOverrides = new();
-
-        /// <summary>
-        /// Returns the optional models and files that earlier versions stored here, and clears them. The migration
-        /// writes them to the project manifest, which is now the only record.
-        /// </summary>
-        internal (IReadOnlyList<(string OwnerId, string ModelId)> Models, IReadOnlyList<(string OwnerId, string ModelId, string[] Files)> Files) TakeLegacyOptionalSelections()
-        {
-            var models = (_enabledOptionalModels ?? new List<OptionalModelSelection>())
-                .Where(item => item != null && !string.IsNullOrWhiteSpace(item.modelId))
-                .Select(item => (item.ownerId, item.modelId))
-                .ToArray();
-            var files = (_optionalFileSelections ?? new List<OptionalFileSelection>())
-                .Where(item => item != null && !string.IsNullOrWhiteSpace(item.modelId) && item.enabledFiles?.Count > 0)
-                .Select(item => (item.ownerId, item.modelId, item.enabledFiles.ToArray()))
-                .ToArray();
-            _enabledOptionalModels = new List<OptionalModelSelection>();
-            _optionalFileSelections = new List<OptionalFileSelection>();
-            _optionalSelectionsMigrated = true;
-            Save(true);
-            return (models, files);
-        }
-
-        /// <summary>
-        /// Whether the migration of the optional selections to the project manifest ran in this project.
-        /// </summary>
-        internal bool OptionalSelectionsMigrated => _optionalSelectionsMigrated;
 
         /// <summary>
         /// Returns a copy of this project's conversion override for one repository file, or null when it has none.
@@ -183,21 +147,6 @@ namespace Doji.AI.ModelHub.Editor
         {
             public string repository;
             public ModelDelivery delivery;
-        }
-
-        [Serializable]
-        private sealed class OptionalModelSelection
-        {
-            public string ownerId;
-            public string modelId;
-        }
-
-        [Serializable]
-        private sealed class OptionalFileSelection
-        {
-            public string ownerId;
-            public string modelId;
-            public List<string> enabledFiles = new();
         }
 
         [Serializable]

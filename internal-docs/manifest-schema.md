@@ -78,7 +78,7 @@ Manifest meaning:
 - one entry resolves one upstream repo revision to one concrete commit
 - one entry owns one canonical repo id for one manifest owner
 - duplicate `id` values inside one manifest are invalid
-- unknown properties at root, model, file, or `conversion` level are invalid, a non-boolean `optional`, a non-string `label`, and `conversion` on a non-`.onnx` file are invalid; a silently ignored key can widen a file-selective entry into a whole-repo download. The legacy `optionalFiles` key gets an error with a migration hint
+- unknown properties at root, model, file, or `conversion` level are invalid, a non-boolean `optional`, a non-string `label`, and `conversion` on a non-`.onnx` file are invalid; a silently ignored key can widen a file-selective entry into a whole-repo download
 - optional model variants must not be modeled as duplicate manifest rows with same `id`
 - one entry may depend on whole repo, on explicit always-required files, or on required files plus optional files inside that repo
 - the extension decides each selected file's format: `.onnx` is converted, `.sentis` is used as downloaded; see [import-and-generated-assets.md](import-and-generated-assets.md)
@@ -101,8 +101,6 @@ Rules:
   for its repository. `ProjectOptionalFileSelectionSource.WriteModel` adds an entry without revision or files, or
   removes it
 - `optional` in a project manifest is a discovery issue, and the entry is dropped: a project uses what it lists
-- `OptionalSelectionMigration` moves the choices that `ProjectSettings` stored before (`_enabledOptionalModels`,
-  `_optionalFileSelections`) to the Project Settings manifest once, and sets `_optionalSelectionsMigrated`
 - `DiscoveredModelDependency.IsEnabled` is false only for an optional model that is not enabled. Such a dependency
   selects no file (`SelectedFiles`, `GetSelectedRepoPaths` are empty); `GetSelectedRepoPathsWhenEnabled` gives the
   files enabling would select, for the download size

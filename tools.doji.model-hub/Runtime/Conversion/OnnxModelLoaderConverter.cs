@@ -14,7 +14,7 @@ namespace Doji.AI.ModelHub
         /// The first part of the converter id. The suffix changes when the output of this converter changes, so models
         /// convert again.
         /// </summary>
-        public const string PipelineName = "doji-onnx-model-loader-v3";
+        public const string PipelineName = "doji-onnx-model-loader-v1";
 
         public OnnxConversionResult Convert(OnnxConversionRequest request, string sentisPath)
         {

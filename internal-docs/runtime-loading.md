@@ -80,7 +80,7 @@ In the Editor, a miss asks before it fails, through the hook `RuntimeModels.Edit
 - A runtime model shared by two packages is bundled once.
 - A pulled copy under `Assets/StreamingAssets/model-hub/models/` is already in the build, so it is not added again.
 - The registry is written to `Library/Doji/ModelHub/build/model-hub-runtime.json` and added as `model-hub/model-hub-runtime.json`.
-- `onnxConverterId` is `doji-onnx-model-loader-v3@<version>+<format generation>`. `formatGeneration` records the Editor's generation; `HubStorage.FormatGeneration` reads it in players.
+- `onnxConverterId` is `doji-onnx-model-loader-v1@<version>+<format generation>`. `formatGeneration` records the Editor's generation; `HubStorage.FormatGeneration` reads it in players.
 
 Builds never ship `.onnx` files.
 

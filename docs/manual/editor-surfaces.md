@@ -201,7 +201,7 @@ When Hugging Face does not answer, a card shows the files in the download cache,
 
 ## Project Settings
 
-![Project Settings page with the Project models table, the In builds setting, and the folders in use with a Change in Preferences button.](../images/manual/project-settings.webp)
+![Project Settings page with the Project models table, the In builds setting, and one row per folder: its path, the environment variable that set it, and the free space on its drive.](../images/manual/project-settings.webp)
 
 **Project models** lists the models this project declares itself, in addition to the ones packages bring. It is stored in:
 
@@ -213,16 +213,16 @@ The table works like the [manifest Inspector](#manifest-inspector).
 
 **In builds** sets how builds deliver models by default: **Bundle in the build** or **Download at runtime**. Model Hub can override it per model. See [Builds](import-cache-runtime.md#builds).
 
-**Folders** shows the download cache and the folder of converted models in use, what set each, and the free space on its drive. Change them in Preferences.
+**Folders** shows the download cache and the folder of converted models. The tag names what set each folder: an environment variable, **Preferences**, or **Default**. The bar shows how full its drive is. The folder button opens it in the file browser. Hover a name, tag, or bar for details. Change the folders in **Preferences**.
 
 ### Preferences
 
-![Preferences page with the Download cache and the Converted models and index folders, each with Default and Custom folder, the folder in use, what set it, and the free space.](../images/manual/preferences.webp)
+![Preferences page with the Download cache and the Converted models folders. Each shows the folder in use, what set it, and the free space, above the Default and Custom folder choice.](../images/manual/preferences.webp)
 
 `Preferences > Doji > AI > AI Model Hub` sets the folders for your user account, for every project. A change applies at once.
 
 - **Download cache**: **Hugging Face default (shared with Python)** uses the same folder as the `huggingface_hub` Python library: `HF_HUB_CACHE`, then `HF_HOME/hub`, then `~/.cache/huggingface/hub`. Models downloaded by Python tools are then reused in Unity, and the other way round. **Custom folder** uses a folder you choose. On Windows, **Also set it for Python** sets `HF_HOME` (or `HF_HUB_CACHE`) for your user account after asking, so Python uses the same folder.
-- **Converted models and index**: the Sentis models converted from ONNX. The default follows `DOJI_MODEL_HUB_DATA_ROOT`, else a per-user folder.
+- **Converted models**: the Sentis models converted from ONNX, and the index of the download cache. The default follows `DOJI_MODEL_HUB_DATA_ROOT`, else a per-user folder.
 
 When you change a folder, AI Model Hub offers to move what is in the old one. On the same drive it renames the folders at once. On another drive it copies the files, checks them, and then asks before it deletes the old folder.
 

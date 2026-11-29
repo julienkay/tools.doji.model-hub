@@ -100,7 +100,9 @@ namespace Doji.AI.ModelHub.Editor
 
         private static VisualElement BuildCacheSection()
         {
-            var section = UiKit.Section("Folders", trailing: UiKit.Button("Change in Preferences…", CacheFolderPreferences.Open));
+            var change = UiKit.Button("Preferences…", CacheFolderPreferences.Open);
+            change.tooltip = "The folders are set per user, for every project, in Preferences > AI Model Hub.";
+            var section = UiKit.Section("Folders", trailing: change);
             var card = UiKit.Element("hf-card");
             card.name = "cacheFolders";
             section.Add(card);
@@ -123,13 +125,9 @@ namespace Doji.AI.ModelHub.Editor
                 card.Add(UiKit.Callout(UiTone.Warning, "Restart Unity Hub to use a changed variable", stale));
             }
 
-            card.Add(UiKit.Text("Download cache", "hf-overline"));
-            card.Add(CacheFolderPreferences.BuildInUseRow(report.HubCache));
-            card.Add(UiKit.Text("Converted models and index", "hf-overline"));
-            card.Add(CacheFolderPreferences.BuildInUseRow(report.DataRoot));
-            card.Add(UiKit.Text(
-                "These folders are set per user for every project, in Preferences > AI Model Hub. Unity projects and Python tools that use huggingface_hub share the download cache, so each model downloads only once.",
-                "ps-card-hint"));
+            card.Add(CacheFolderRow.Build(report.HubCache, "Download cache", CacheFolderRow.HubCacheTooltip));
+            card.Add(UiKit.Element("ps-folder-divider"));
+            card.Add(CacheFolderRow.Build(report.DataRoot, "Converted models", CacheFolderRow.DataRootTooltip));
         }
     }
 }

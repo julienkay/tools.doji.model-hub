@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Changed import settings are stored in `ProjectSettings/Doji.AI.ModelHubSettings.asset`, next to the build delivery settings. The `AI Model Hub Optional File Selections` and `AI Model Hub Conversion Overrides` assets under `Assets/Doji/ModelHub/` are no longer read; choose those settings again in Model Hub.
 - The project manifest records the optional models and files a project uses. A project entry for a model that a package declares uses the package's optional model and the optional files it lists, for every package that declares them, and follows the package revision. `"optional": true` in a project manifest is a manifest issue: a project uses every model it lists.
 - A load that names a package, such as `Hub.LoadModelAsync(packageId, repoId, repoPath)`, also finds the files that a project manifest lists. Before, it found only that package's files, so a file the project added for the package's code did not load. Another package's files still do not count.
+- The Folders section of Project Settings and the Preferences page show each folder in one row: its path, a tag that names what set it, a bar for the free space on its drive, and a button that opens it. Explanations moved into tooltips.
 
 ### Added
 

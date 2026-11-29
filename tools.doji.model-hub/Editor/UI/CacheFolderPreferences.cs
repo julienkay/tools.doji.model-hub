@@ -62,9 +62,9 @@ namespace Doji.AI.ModelHub.Editor
             header.Add(UiKit.Spacer());
             header.Add(UiKit.Button("Open Model Hub", () => ModelHubWindow.OpenWindow()));
             root.Add(header);
-            root.Add(UiKit.Text(
-                "Where AI Model Hub keeps files on this machine. The choice is yours, for every project, and applies at once. Players keep using the environment variables or the default.",
-                "ps-intro"));
+            var intro = UiKit.Text("Folders on this machine, for every project.", "ps-intro");
+            intro.tooltip = "The choice is per user and applies at once. Players ignore it: they use the environment variables or the default.";
+            root.Add(intro);
 
             var report = CacheFolders.Describe();
             var stale = CacheFolders.BuildStaleMessage(report.StaleVariables);
@@ -79,14 +79,14 @@ namespace Doji.AI.ModelHub.Editor
                 "Hugging Face default (shared with Python)",
                 CacheFolderSettings.GetCustomHubCache(),
                 report.HubCache,
-                "The default follows HF_HUB_CACHE, then HF_HOME/hub, then ~/.cache/huggingface/hub, like Python's huggingface_hub, so both reuse each other's downloads."));
+                $"{CacheFolderRow.HubCacheTooltip}\nThe default follows HF_HUB_CACHE, then HF_HOME/hub, then ~/.cache/huggingface/hub, like Python's huggingface_hub."));
             root.Add(BuildFolderSection(
                 CacheFolderKind.DataRoot,
-                "Converted models and index",
+                "Converted models",
                 "Default",
                 CacheFolderSettings.GetCustomDataRoot(),
                 report.DataRoot,
-                "Sentis models converted from ONNX, shared by every project, and AI Model Hub's index of the cache. The default follows DOJI_MODEL_HUB_DATA_ROOT, else a per-user folder."));
+                $"{CacheFolderRow.DataRootTooltip}\nThe default follows DOJI_MODEL_HUB_DATA_ROOT, else a per-user folder."));
         }
 
         private static VisualElement BuildFolderSection(
@@ -99,10 +99,12 @@ namespace Doji.AI.ModelHub.Editor
         {
             var section = UiKit.Section(title);
             var card = UiKit.Element("hf-card");
+            card.Add(CacheFolderRow.Build(inUse));
 
             var location = new RadioButtonGroup(null, new List<string> { defaultLabel, "Custom folder" })
             {
-                value = customFolder == null ? 0 : 1
+                value = customFolder == null ? 0 : 1,
+                tooltip = hint
             };
             location.AddToClassList("ps-location");
             card.Add(location);
@@ -142,6 +144,7 @@ namespace Doji.AI.ModelHub.Editor
 
                 CacheFolderChange.Apply(kind, folder, pythonToggle?.value == true);
             });
+            apply.AddToClassList("ps-apply");
             card.Add(apply);
 
             void UpdateState()
@@ -163,27 +166,8 @@ namespace Doji.AI.ModelHub.Editor
             pythonToggle?.RegisterValueChangedCallback(_ => UpdateState());
             UpdateState();
 
-            card.Add(BuildInUseRow(inUse));
-            card.Add(UiKit.Text(hint, "ps-card-hint"));
             section.Add(card);
             return section;
-        }
-
-        /// <summary>
-        /// The folder in use, its source, and its drive's free space.
-        /// </summary>
-        internal static VisualElement BuildInUseRow(CacheFolderInfo inUse)
-        {
-            var container = UiKit.Element();
-            var path = UiKit.Element("ps-path");
-            path.Add(UiKit.Text("In use", "hf-kv__key"));
-            var pathValue = UiKit.Text(inUse.Path, "ps-path__value");
-            pathValue.tooltip = inUse.Path;
-            path.Add(pathValue);
-            path.Add(UiKit.LinkButton(UiKit.RevealInFileBrowserLabel, () => ProjectSettingsLinks.RevealPath(inUse.Path)));
-            container.Add(path);
-            container.Add(UiKit.Text($"Set by: {CacheFolders.DescribeSource(inUse.Source)} · {DescribeFreeSpace(inUse.Drive)}", "ps-card-hint"));
-            return container;
         }
 
         /// <summary>

@@ -57,18 +57,8 @@ namespace Doji.AI.ModelHub.Editor
             entry.Add(UiKit.Text(title.ToUpperInvariant(), "hf-overline"));
             entry.Add(UiKit.Text(folder.Path, "mh-folders__path"));
             var free = folder.Drive == null ? "free space unknown" : $"{UiKit.FormatBytes(folder.Drive.AvailableBytes)} free";
-            entry.Add(UiKit.Text($"{free} · {ShortSource(folder.Source)}", "mh-folders__meta"));
+            entry.Add(UiKit.Text($"{free} · {CacheFolderRow.ShortSource(folder.Source)}", "mh-folders__meta"));
             return entry;
-        }
-
-        private static string ShortSource(string source)
-        {
-            return source switch
-            {
-                CachePaths.EditorSettingSource => "Editor setting",
-                CachePaths.DefaultSource or null => "default",
-                _ => source
-            };
         }
     }
 }

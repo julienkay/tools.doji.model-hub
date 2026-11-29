@@ -41,21 +41,85 @@
     flex-shrink: 1;
 }
 
-.ps-path {
+.ps-apply {
+    align-self: flex-end;
+    min-width: 80px;
+}
+
+/* One folder: icon, name and path, source tag, drive bar, reveal button. */
+.ps-folder {
     flex-direction: row;
     align-items: center;
+    min-height: 36px;
 }
 
-.ps-path > .hf-kv__key {
-    width: 70px;
+.ps-folder__icon {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    margin-right: 10px;
 }
 
-.ps-path__value {
+.ps-folder__text {
     flex-grow: 1;
     flex-shrink: 1;
+    min-width: 0;
+    margin-right: 10px;
+}
+
+.ps-folder__title {
+    -unity-font-style: bold;
+    color: var(--hf-text-strong);
     overflow: hidden;
     text-overflow: ellipsis;
-    margin-right: 10px;
+}
+
+.ps-folder__path {
+    color: var(--hf-text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ps-folder > .hf-tag {
+    flex-shrink: 0;
+    margin-right: 14px;
+}
+
+.ps-folder__drive {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    width: 160px;
+    margin-right: 6px;
+}
+
+.ps-folder__track {
+    width: 64px;
+    height: 6px;
+    border-radius: 3px;
+    margin-right: 8px;
+    background-color: var(--hf-bar-track);
+    overflow: hidden;
+}
+
+.ps-folder__fill {
+    height: 100%;
+    background-color: var(--hf-bar-cache);
+}
+
+.ps-folder__fill--low {
+    background-color: var(--hf-warning);
+}
+
+.ps-folder__free {
+    color: var(--hf-text-muted);
+    font-size: 11px;
+}
+
+.ps-folder-divider {
+    height: 1px;
+    margin: 4px 0 4px 26px;
+    background-color: var(--hf-border-subtle);
 }
 
 .ps-card-hint {

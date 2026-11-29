@@ -376,7 +376,13 @@ namespace Doji.AI.ModelHub.Editor
                         licenseLink = ModelLinks.GetLicenseLink(group.Key, null, null, null);
                     }
 
-                    var needsDownload = group.Any(status => !status.IsImportPending && (!HasRawCache(status) || status.ReasonCode == DependencyReasonCode.RawCacheFilesMissing || status.HasDamagedCache));
+                    // StatusService sets RevisionRefPath also when the ref file is missing, so the reason code tells
+                    // a model that was never downloaded on this machine.
+                    var needsDownload = group.Any(status => !status.IsImportPending &&
+                        (!HasRawCache(status) ||
+                         status.ReasonCode == DependencyReasonCode.RawCacheRevisionRefMissing ||
+                         status.ReasonCode == DependencyReasonCode.RawCacheFilesMissing ||
+                         status.HasDamagedCache));
                     var selectsOnnx = true;
                     onnxSelections?.TryGetValue(group.Key, out selectsOnnx);
                     var willConvert = needsDownload

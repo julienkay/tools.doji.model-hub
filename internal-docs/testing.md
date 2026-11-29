@@ -46,6 +46,11 @@ Manifest and discovery:
   - model-level `optional` parse, rejection of non-boolean values and unknown keys, writer round-trip
   - `NotEnabled` status, no revision conflict, sync plan skip (`not_enabled`), `model_hub_add` / `model_hub_remove` (`ModelHubAutomation.SetModel`)
   - registry `notEnabledModels` and the load error / Editor offer
+- `tools.doji.model-hub/Tests/Editor/Status/OptionalUseGuardTests.cs`
+  - a MiDaS-shaped package (one required file, optional variants): the sync downloads and imports only the required file
+  - the setup prompt's download size leaves out unused optional files, and a model never downloaded says **Download**
+  - Model Hub shows the size of an unused optional model and file without a download
+  - **Remove** keeps the cache and the converted models
 - `tools.doji.model-hub/Tests/Editor/Discovery/ProjectManifestUseTests.cs`
   - project manifest entries use packages' optional models and files (`ApplyProjectManifestUse`), own files follow
     the package revision, `optional` in a project manifest is an issue

@@ -309,17 +309,19 @@ overrides.
 Optional models exist so that a consumer does not download gigabytes for variants it does not use, for example the
 ONNX variants of `julienkay/sentis-MiDaS` (one required file, eleven optional ones) or the large models of the
 diffusers companion project. The change moves where the consumer's choice is stored. These behaviors must not
-change. Write the missing tests against today's code first, so they pass before and after the refactor.
+change.
 
-| Rule | Tests today | Missing |
-|---|---|---|
-| 1. An unused optional model or file is never downloaded, converted, or bundled, and needs no action. Opening the project, the startup prompt, **Sync all**, and `model_hub_sync` skip it | `SyncAsync_SkipsOptionalModelThatIsNotEnabled`, `SyncPlan_SkipsNotEnabledModelWithoutError`, `Status_NotEnabled_IsNeutral`, `BuildStatusReport_ReturnsSelectionRequiredWhenAllOnnxFilesAreOptionalAndNoneAreEnabled`, `ShouldPrompt_ReturnsFalseWhenOnlyOptionalSelectionIsRequired`, `ImportAsync_FollowsTheSelection` | a MiDaS-shaped manifest (one required, several optional files): the sync downloads and converts only the required file |
-| 2. The startup prompt opens only for required work, and lists optional models unchecked | `BuildViewModel_ListsOptionalModelsAndCountsCheckedOnes`, `BuildViewModel_ListsNoOptionalModelsWithoutRequiredWork`, `BuildViewModel_IgnoresSelectionRequiredStatusesForStartupPrompt` | the size on the primary button leaves out unused optional files of a model with required files |
-| 3. Model Hub and the Inspector picker list unused optional models and files with their size before anything downloads | `GetStatus_NamesTheNextStep` (`NotTurnedOn`), `Build_ListsModelFilesWithTheirState`, `PendingDownloadSize_SkipsCompleteBlobsWithoutSnapshotLinks` | the Model Hub item of a not-used optional model or file has a size and no download |
-| 4. **Add** downloads only what it adds. **Remove** stops using it and keeps the cache and conversions | `SyncPlan_IncludesModelOnceEnabled`, `OptionalFileSelection_SetEnabled_KeepsOtherFiles` | Remove keeps the cache and the converted store |
-| 5. A build includes only the files the project uses | none | `RuntimeRegistryBuilder` with an unused optional file and an unused optional model: neither is bundled or listed |
-| 6. Required files of a package need no action from the consumer | the startup prompt and sync tests | none |
-| 7. A file the project uses loads for every package that declares the repository | none (new rule) | lookup with and without a package id finds a file that only the project manifest lists |
+| Rule | Tests |
+|---|---|
+| 1. An unused optional model or file is never downloaded, converted, or bundled, and needs no action. Opening the project, the startup prompt, **Sync all**, and `model_hub_sync` skip it | `SyncAsync_SkipsOptionalModelThatIsNotEnabled`, `SyncPlan_SkipsNotEnabledModelWithoutError`, `Status_NotEnabled_IsNeutral`, `BuildStatusReport_ReturnsSelectionRequiredWhenAllOnnxFilesAreOptionalAndNoneAreEnabled`, `ShouldPrompt_ReturnsFalseWhenOnlyOptionalSelectionIsRequired`, `ImportAsync_FollowsTheSelection`, `Sync_DownloadsAndImportsOnlyTheRequiredFile` |
+| 2. The startup prompt opens only for required work, and lists optional models unchecked | `BuildViewModel_ListsOptionalModelsAndCountsCheckedOnes`, `BuildViewModel_ListsNoOptionalModelsWithoutRequiredWork`, `BuildViewModel_IgnoresSelectionRequiredStatusesForStartupPrompt`, `SetupPrompt_SizeLeavesOutUnusedOptionalFiles` |
+| 3. Model Hub and the Inspector picker list unused optional models and files with their size before anything downloads | `GetStatus_NamesTheNextStep` (`NotTurnedOn`), `Build_ListsModelFilesWithTheirState`, `PendingDownloadSize_SkipsCompleteBlobsWithoutSnapshotLinks`, `ModelHub_ShowsTheSizeOfUnusedOptionalModelsAndFiles` |
+| 4. **Add** downloads only what it adds. **Remove** stops using it and keeps the cache and conversions | `SyncPlan_IncludesModelOnceEnabled`, `OptionalFileSelection_SetEnabled_KeepsOtherFiles`, `Remove_KeepsTheCacheAndTheConvertedModels` |
+| 5. A build includes only the files the project uses | `Build_LeavesOutOptionalFilesTheProjectDoesNotUse`, `Build_FindsAnOptionalFileThatTheProjectManifestLists`, `RuntimeRegistry_ListsNotEnabledModelWithoutBuildProblem` |
+| 6. Required files of a package need no action from the consumer | the startup prompt and sync tests |
+| 7. A file the project uses loads for every package that declares the repository | `MidasShapedPackage_UsesOnlyTheRequiredFileUntilTheProjectListsAVariant`, `PackageScopedLookup_FindsProjectFilesButNotOtherPackages` |
+
+Rules 1 to 4 are in `Tests/Editor/Status/OptionalUseGuardTests.cs`, with a package shaped like `julienkay/sentis-MiDaS`.
 
 ### Migration
 

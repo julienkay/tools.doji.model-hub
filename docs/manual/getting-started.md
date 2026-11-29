@@ -2,7 +2,7 @@
 
 AI Model Hub separates model declaration from model materialization.
 
-Package maintainers describe which Hugging Face models and files a package needs. Unity project users decide which project-scoped optional files to include, then import the selected sources into generated runtime assets.
+Package maintainers describe which Hugging Face models and files a package needs. Unity project users click once to download and convert them, and choose the optional models they want.
 
 ## Installation
 
@@ -46,16 +46,15 @@ Continue with [For Package Maintainers](getting-started-package-maintainers.md).
 
 Use this path when a Unity project consumes a package with model dependencies or declares project-owned model dependencies.
 
-Unity project users work in Project Settings and Model Hub. AI Model Hub discovers package and project manifests, shows model status, downloads files into the shared Hugging Face cache, and converts ONNX files into a shared folder. Builds bundle the models or download them at runtime.
+AI Model Hub asks before it downloads anything. When a project needs models, or code loads a model the project does not have, a window shows the models and their size:
 
-This workflow is project-scoped. The optional models and files the project uses, conversion settings, delivery modes, and setup records belong to the current project, even when the model dependency came from an installed package.
+![Load prompt titled "Add AI models to this project?" with one model, its file, and the button Add to Project and Download · 94.5 MB.](../images/manual/load-prompt-add.webp)
 
 Typical Unity project user tasks:
 
-- inspect discovered package and project manifests
-- add project-owned model dependencies
-- add optional models and model files to this project
-- run `Download`, `Convert`, or `Download All`
+- download and convert the models that packages need, in one click
+- add a model that code loads, from the prompt
+- add the optional models of a package in Model Hub
 - choose whether builds bundle each model or download it at runtime
 
 Continue with [For Unity Project Users](getting-started-project-users.md).

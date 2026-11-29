@@ -1,67 +1,120 @@
 # For Unity Project Users
 
-Unity project users resolve model dependencies for the current Unity project.
+You never download AI models by hand. Packages and code say which models they need. AI Model Hub asks you once, downloads the models from Hugging Face, and converts them for Unity Inference Engine (Sentis). Then your code loads them by name.
 
-AI Model Hub discovers model manifests from installed packages, project settings, and project manifest assets. Model Hub then shows which models need a download, a conversion, optional-file configuration, repair, or revision conflict resolution.
+This page shows the windows you will see, when they open, and what to click.
 
-## Add Or Discover Dependencies
+| You see | When | What to do |
+|---|---|---|
+| [Setup prompt](#when-you-open-a-project-that-needs-models) | You open a project whose packages need models | Click **Download & Convert All** |
+| [Load prompt](#when-code-loads-a-model-the-project-does-not-have) | Code loads a model the project does not have yet | Click **Add to Project and Download** |
+| [Model Hub](#model-hub-all-models-in-one-place) | You open `Window > AI Model Hub` | Check status, add optional models, choose how builds get models |
 
-Package dependencies appear when an installed package contains `model-hub-manifest.json`.
+## When you open a project that needs models
 
-Project-owned dependencies can be added from:
+![Setup prompt titled "This project needs 4 AI models". Each row shows a model, the package that needs it, a Model card link, a license link, and the download size. The buttons are Later, Open Model Hub, and Download & Convert All · 149.9 MB.](../images/manual/setup-prompt.webp)
 
-- `Project Settings > Doji > AI > AI Model Hub`
-- Model Hub `+ Add Model`
-- `Assets > Create > Doji > AI > AI Model Hub Project Manifest`
+You installed a package that uses AI models, or you opened a project that a teammate set up. AI Model Hub lists the models that are not on this machine yet.
 
-Project Settings writes to:
+1. Check the **License** of each model.
+2. Click **Download & Convert All**. Model Hub opens and shows the progress.
 
-```text
-ProjectSettings/Packages/tools.doji.model-hub/model-hub-manifest.json
-```
+The size on the button is the total download. Converting large models takes CPU, memory, and some minutes.
 
-ScriptableObject project manifests are normal Unity assets and are discovered in addition to the Project Settings manifest.
+**Later** closes the prompt. It opens again in the next Editor session. Models that another project on this machine already downloaded and converted need no click: AI Model Hub sets them up by itself.
 
-## Configure Optional Files
+## When code loads a model the project does not have
 
-Open `Window > AI Model Hub`.
+![Load prompt titled "Add AI models to this project?". One card says onnx-community/depth-anything-v2-small is not used by this project yet, with 1 file, 94.5 MB to download: onnx/model.onnx. The buttons are Cancel, Open in AI Model Hub, and Add to Project and Download · 94.5 MB.](../images/manual/load-prompt-add.webp)
 
-Select the model. When its manifest marks files as optional, the **Optional files** section of the **Overview** tab lists them with their sizes. Turning on a file writes it to the project manifest.
-
-AI Model Hub writes the optional models and files the project uses to the project manifest, `ProjectSettings/Packages/tools.doji.model-hub/model-hub-manifest.json`, and changed import settings to `ProjectSettings/Doji.AI.ModelHubSettings.asset`. Commit both files so your team gets the same files and the same converted models.
-
-Optional files that are off do not count for status, download, conversion, builds, or startup prompts. Optional files that are on count like any other selected file.
-
-## Download And Convert
-
-Use the setup prompt, the action button of a model in Model Hub, the **Download All** or **Convert All** button in the Model Hub toolbar, or `Tools/Doji/AI Model Hub/Set Up All Models`.
-
-- `Download`: download the selected files into the shared cache, then convert the ONNX files.
-- `Convert`: the files are already downloaded; convert the ONNX files to Sentis.
-- `Update`: download newly selected files, then convert them.
-- `Choose Files`: add at least one optional file first.
-
-Downloads and conversions wait for one of these actions, because they cost network, disk, CPU, and memory. A model whose files are downloaded and whose converted models already exist, for example from another project on this machine, needs no action: AI Model Hub sets it up by itself.
-
-The `⋮` menu of a model can pull its Sentis files into the project, remove the model from the project, or remove the downloaded files from the cache. See [Editor Surfaces](editor-surfaces.md#status-and-actions).
-
-Downloaded files and converted models live in shared folders outside the project. Nothing is written into `Assets`.
-
-## Choose How Builds Deliver Models
-
-Builds add every model in one of two ways:
-
-- **Bundle in the build** (default): the build contains the Sentis model.
-- **Download at runtime**: the player downloads the model from Hugging Face the first time it loads, at the commit tested in this project.
-
-Set the default in `Project Settings > Doji > AI > AI Model Hub > In builds`, and override it per model in Model Hub. A build converts downloaded models that need it, but never downloads: it fails with a list when a model is not downloaded. See [Builds](import-cache-runtime.md#builds).
-
-## Load Models
-
-Runtime code loads a model by model id and file path. The same call works in Play mode and in players, for bundled and downloaded models:
+You pasted a code snippet, or you use a sample, that loads a model by its Hugging Face id:
 
 ```csharp
-Model model = await Hub.LoadModelAsync("onnx-community/tiny-clip-test-ONNX", "onnx/model.onnx");
+Model model = await Hub.LoadModelAsync("onnx-community/depth-anything-v2-small", "onnx/model.onnx");
 ```
 
-Use [Editor Surfaces](editor-surfaces.md) for Model Hub details and [Setup, Cache, and Runtime Loading](import-cache-runtime.md) for paths, builds, and the runtime API.
+The first time this runs in the Editor, AI Model Hub asks before it downloads anything. The card shows the model, the files the code asked for, and the download size.
+
+- Click **Add to Project and Download**. The code continues when the download is done.
+- Commit `ProjectSettings/Packages/tools.doji.model-hub/model-hub-manifest.json`. It now lists the model, so your teammates and your builds get the same files.
+- **Cancel** stops the load with an error. The prompt does not ask again for that model until you restart the Editor.
+
+`Hub.LoadModelAsync` waits for the download. `Hub.LoadModel` cannot wait: it opens the prompt and fails at once. Run it again when the download is done.
+
+### Several models at once
+
+![Load prompt with two cards: onnx-community/whisper-tiny with 3 files, 146.7 MB, and onnx-community/Kokoro-82M-v1.0-ONNX with 1 file, 310.5 MB. The primary button says Add to Project and Download · 457.1 MB.](../images/manual/load-prompt-several.webp)
+
+Some code needs more than one file or model, for example speech recognition and speech output together. It asks once for all of them, with one card per model and the total size on the button.
+
+### When the code names no files
+
+![Load prompt card for onnx-community/depth-anything-v2-small that says "Choose the files to use", with a Choose Files… button. The primary button is disabled.](../images/manual/load-prompt-choose-files.webp)
+
+Code such as `Hub.FromPretrained("onnx-community/depth-anything-v2-small")` names a model, but no files. A model on Hugging Face often has many variants. Click **Choose Files…** and check the files to use. Then click **Add to Project and Download**.
+
+### When a package offers an optional model
+
+![Load prompt card that says julienkay/sentis-MiDaS is not used by this project yet, 1 file: onnx/midas_v21_small_256.onnx. The primary button says Add to Project.](../images/manual/load-prompt-optional.webp)
+
+A package can offer extra models that it does not download for every project, for example larger, more accurate variants. They show in Model Hub as **Available**, with their size. When your code uses one, the prompt asks to add it. The package already says which files it needs, so there is nothing to choose.
+
+The button says **Add to Project** without a size when the files are already on this machine.
+
+### When you develop a package
+
+![Load prompt card with an Add to field set to Depth Estimation (com.example.depth). The primary button says Add to Package and Download · 47.3 MB.](../images/manual/load-prompt-package.webp)
+
+When the code of a package in your project's `Packages` folder loads a file that its manifest does not list, the prompt shows **Add to**. Choose the package to ship the model with it, or **This project**. See [For Package Maintainers](getting-started-package-maintainers.md).
+
+## Model Hub: all models in one place
+
+![Model Hub window. The sidebar shows In Project with 4 models and Model Cache. The list shows four Ready models. The details of sentis-midas show the model ID, files, download size, format, In this project, the In builds setting, and the two manifests that use the model.](../images/manual/model-hub-overview.webp)
+
+Open `Window > AI Model Hub` to see every model this project uses:
+
+- **Needs action** lists models to download or convert, each with its button and size.
+- **Ready** lists models your code can load now.
+- **Available** lists optional models of your packages. Click **Add** to use one, and **Remove** to stop using it.
+- **In builds** chooses how players get the model. See [Builds](#builds).
+
+Downloads and converted models are shared by every Unity project on your machine, and by Python tools that use the Hugging Face cache. A model downloads once. Nothing is written into `Assets`. To move the folders, open `Preferences > Doji > AI > AI Model Hub`.
+
+See [Editor Surfaces](editor-surfaces.md) for every button.
+
+## Builds
+
+A build includes every model the project uses, in one of two ways:
+
+- **Bundle in the build** (default): the player contains the model.
+- **Download at runtime**: the player downloads the model from Hugging Face the first time it loads it, at the version you tested.
+
+Set the default in `Project Settings > Doji > AI > AI Model Hub > In builds`, and change it per model in Model Hub. A build never downloads: when a model is not downloaded yet, the build stops and lists it. Click **Download** in Model Hub, then build again.
+
+## When a load fails without a prompt
+
+Players and batch mode, for example CI, never show a prompt. A load of a model that no manifest lists fails with an error that names the entry to add:
+
+```text
+AI Model Hub has no model 'onnx-community/depth-anything-v2-small'. Add it to a manifest, for example the
+project manifest in Project Settings > AI Model Hub: { "id": "onnx-community/depth-anything-v2-small",
+"files": [ { "path": "onnx/model.onnx" } ] }. Then download it in Window > AI Model Hub, or with
+`unity command model_hub_sync`, and build the player again.
+```
+
+Load the model once in the Editor, and the prompt adds it for you. Or click **+ Add Model** in Model Hub.
+
+## Commit these files
+
+| File | Holds |
+|---|---|
+| `ProjectSettings/Packages/tools.doji.model-hub/model-hub-manifest.json` | The models and optional files this project uses |
+| `ProjectSettings/Doji.AI.ModelHubSettings.asset` | How builds get each model, and changed conversion settings |
+
+Do not commit downloaded or converted models. They live outside the project.
+
+## Next steps
+
+- [Editor Surfaces](editor-surfaces.md): every window and button.
+- [Setup, Cache, and Runtime Loading](import-cache-runtime.md): the runtime API, folders, and builds.
+- [Command Line and CI](command-line.md): set up models in CI.

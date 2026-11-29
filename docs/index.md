@@ -2,6 +2,10 @@
 
 Reference AI models on Hugging Face from Unity packages, and load them as Inference Engine models in the Editor and in players.
 
+When code loads a model that the project does not have yet, AI Model Hub asks once, downloads the files, and converts them:
+
+![Load prompt titled "Add AI models to this project?" with one model, its file, and the button Add to Project and Download · 94.5 MB.](images/manual/load-prompt-add.webp)
+
 AI Model Hub is not affiliated with Hugging Face.
 
 ## Manual

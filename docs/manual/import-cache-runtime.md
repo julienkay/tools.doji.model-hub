@@ -226,6 +226,8 @@ In the Editor, outside batch mode, a load of a file that no manifest lists, or t
 - A call that does not wait, such as `Hub.LoadModel`, opens the prompt and fails at once. Load again when the download is done.
 - **Cancel** fails the load. The prompt does not ask again for that model until you restart the Editor.
 
+See [For Unity Project Users](getting-started-project-users.md#when-code-loads-a-model-the-project-does-not-have) for each case of the prompt.
+
 In batch mode and in players there is no prompt. The error names the manifest entry to add, for example:
 
 ```json

@@ -15,7 +15,7 @@ Scripts, CI, and coding agents do the same work from a terminal with the Unity C
 
 ## Model Hub
 
-![Model Hub with the MiDaS model selected. The details on the right show the status, the format ONNX and Sentis files, the In builds field set to Download at runtime, and the two manifests that use the model.](../images/manual/model-hub-overview.png)
+![Model Hub with four Ready models and sentis-midas selected. The details on the right show the model ID, the files, the download size, the format ONNX and Sentis files, the In builds field set to Download at runtime, and the two manifests that use the model.](../images/manual/model-hub-overview.webp)
 
 The narrow column on the left switches what the list shows, like the sidebar in Package Manager:
 
@@ -84,7 +84,7 @@ A file the project manifest lists is used for every package that declares it opt
 
 ### Files tab
 
-![Files tab with the MiDaS ONNX file expanded. It shows the quantization setting, the input shape 1 × 3 × 256 × 256, where the settings come from, and the downloaded file and converted model.](../images/manual/model-hub-files.png)
+![Files tab with the MiDaS ONNX file expanded. It shows the quantization setting, the input shape 1 × 3 × 256 × 256, where the settings come from, the weight sizes, and the downloaded file and converted model.](../images/manual/model-hub-files.webp)
 
 The **Files** tab lists the files the project uses from the model. **Show unused** also lists files that no manifest selects.
 
@@ -102,7 +102,7 @@ After a change, a bar at the bottom offers **Revert** and **Apply & Convert**. A
 
 ### Storage tab
 
-![Storage tab showing 126.6 MB in the download cache and 63.2 MB of converted models, with one bar per file.](../images/manual/model-hub-storage.png)
+![Storage tab showing 126.6 MB in the download cache and 63.2 MB of converted models, with one bar per file.](../images/manual/model-hub-storage.webp)
 
 The **Storage** tab shows disk usage in two places:
 
@@ -113,7 +113,7 @@ The **Storage** tab shows disk usage in two places:
 
 ### Model Cache
 
-![Model Cache view. The list shows Sharp-onnx under Not in this project and four models under In this project. The details show the Add to Project button, the start of the model card with Show more, and the size and revisions in the cache.](../images/manual/model-hub-model-cache.png)
+![Model Cache view with SmolLM2-135M-Instruct-onnx selected under Not in this project. The details show the Add to Project button, the start of the model card with Show more, and the size, versions, and model files in the cache.](../images/manual/model-hub-model-cache.webp)
 
 **Model Cache** lists the models in the Hugging Face cache on this machine: models from this project, from other Unity projects, and from Python tools. Models this project does not use come first.
 
@@ -134,7 +134,7 @@ For a model this project uses already, **Show in Project** selects it in **In Pr
 
 ### Model Cache Disk Usage
 
-![Model Cache Disk Usage window with a treemap. Models this project uses are blue, and a model it does not use is gray. The selected model shows its size, revisions, and Remove from Cache.](../images/manual/model-hub-disk-usage.png)
+![Model Cache Disk Usage window with a treemap of every model in the download cache. Models this project uses are blue, models it does not use are gray, and partial downloads are orange.](../images/manual/model-hub-disk-usage.webp)
 
 The **Model Cache Disk Usage** window draws a map of the space every model in the cache takes. Datasets and spaces in the cache show too, marked as such. Open it with `Tools > Doji > AI Model Hub > Model Cache Disk Usage`, with **Open Disk Usage** in a cached model's details, or by right-clicking **Model Cache** in Model Hub. The window rescans the cache when it gets focus; the refresh button scans it again.
 
@@ -165,7 +165,7 @@ Removing is not possible while AI Model Hub downloads or converts models, or whi
 
 ## Setup prompt
 
-![Setup prompt that lists four models the project needs. Two show their download size, two are already downloaded and show Convert. The primary button says Download & Convert All with the total download size.](../images/manual/setup-prompt.png)
+![Setup prompt titled "This project needs 4 AI models". Each row shows a model, the package that needs it, a Model card link, a license link, and the download size. The primary button says Download & Convert All · 149.9 MB.](../images/manual/setup-prompt.webp)
 
 When packages need models that must be downloaded or converted, AI Model Hub opens this prompt once per Editor session. It lists each model with the packages that need it, and its download size when known, or **Convert** when the files are already downloaded. Each model has a **Model card** link and a **License** link that names the license the model card declares, as in Model Hub. Check the licenses before you download.
 
@@ -179,11 +179,19 @@ Models whose files are downloaded and whose converted models exist do not open t
 
 ## Load prompt
 
+![Load prompt titled "Add AI models to this project?" with one card for onnx-community/depth-anything-v2-small: 1 file, 94.5 MB to download. The primary button says Add to Project and Download · 94.5 MB.](../images/manual/load-prompt-add.webp)
+
 When code in the Editor loads a file that no manifest lists, or a listed file that is not downloaded yet, AI Model Hub opens the load prompt. It never blocks the Editor. Batch mode never opens it. One card per model shows what is missing and the size to download. AI Model Hub reads both from Hugging Face while the prompt is open. A model that does not exist, a missing file, or no network shows the reason on the card.
 
 - The primary button says **Add to Project and Download**, **Add to Project** when every file is in the cache already, or **Download** when the manifests list every file. It writes the files to the project manifest, `ProjectSettings/Packages/tools.doji.model-hub/model-hub-manifest.json`, and starts the download. Commit that file so your team gets the same files.
 - **Choose Files…** appears when the code named no files. Check the files to add.
+
+  ![Load prompt card that says "Choose the files to use", with a Choose Files… button.](../images/manual/load-prompt-choose-files.webp)
+
 - **Add to** appears when the code of a package in this project's `Packages` folder loads files that its manifest does not declare. Choose the package to ship the files with it, or **This project**.
+
+  ![Load prompt card with the Add to field set to Depth Estimation (com.example.depth), and the primary button Add to Package and Download · 47.3 MB.](../images/manual/load-prompt-package.webp)
+
 - **Open in AI Model Hub** opens Model Hub.
 - **Cancel**, or closing the prompt, fails the load. The prompt does not ask again for these models until you restart the Editor.
 
@@ -193,7 +201,7 @@ When Hugging Face does not answer, a card shows the files in the download cache,
 
 ## Project Settings
 
-![Project Settings page with the project models table, the In builds setting, and the download cache settings.](../images/manual/project-settings.png)
+![Project Settings page with the Project models table, the In builds setting, and the folders in use with a Change in Preferences button.](../images/manual/project-settings.webp)
 
 **Project models** lists the models this project declares itself, in addition to the ones packages bring. It is stored in:
 
@@ -208,6 +216,8 @@ The table works like the [manifest Inspector](#manifest-inspector).
 **Folders** shows the download cache and the folder of converted models in use, what set each, and the free space on its drive. Change them in Preferences.
 
 ### Preferences
+
+![Preferences page with the Download cache and the Converted models and index folders, each with Default and Custom folder, the folder in use, what set it, and the free space.](../images/manual/preferences.webp)
 
 `Preferences > Doji > AI > AI Model Hub` sets the folders for your user account, for every project. A change applies at once.
 
@@ -224,7 +234,7 @@ The page also shows the installed Sentis version and its format generation. Sent
 
 ## Manifest Inspector
 
-![Manifest Inspector with two models, each with a revision, a files button, and a green check.](../images/manual/manifest-inspector.png)
+![Manifest Inspector with two models, each with a files button and a green check, and the Add Model, Revert, and Apply buttons.](../images/manual/manifest-inspector.webp)
 
 Select an `model-hub-manifest.json` in a package, or a project manifest asset, to edit its models in the Inspector:
 

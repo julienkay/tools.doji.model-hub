@@ -108,11 +108,6 @@ namespace Doji.AI.ModelHub.Editor
             var id = UiKit.Text(repository.Repository);
             id.selection.isSelectable = true;
             subtitle.Add(id);
-            foreach (var reference in repository.Refs)
-            {
-                subtitle.Add(UiKit.Tag(reference));
-            }
-
             headerText.Add(subtitle);
             headerText.Add(UiKit.Links(
                 ModelLinks.Build(
@@ -311,7 +306,7 @@ namespace Doji.AI.ModelHub.Editor
                 }
             }, "hf-button--danger");
             remove.SetEnabled(!BackgroundSyncManager.IsRunning);
-            remove.tooltip = BackgroundSyncManager.IsRunning ? "Wait until the setup finishes." : "Delete this model with all its revisions from the cache.";
+            remove.tooltip = BackgroundSyncManager.IsRunning ? "Wait until the setup finishes." : "Delete this model with all its versions from the cache.";
             actions.Add(remove);
             card.Add(actions);
             section.Add(card);

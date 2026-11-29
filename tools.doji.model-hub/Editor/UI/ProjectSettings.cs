@@ -14,12 +14,6 @@ namespace Doji.AI.ModelHub.Editor
     internal sealed class ProjectSettings : ScriptableSingleton<ProjectSettings>
     {
         [SerializeField]
-        private bool _useDefaultCacheLocation = true;
-
-        [SerializeField]
-        private string _customCacheLocation = string.Empty;
-
-        [SerializeField]
         private ModelDelivery _defaultDelivery = ModelDelivery.Bundle;
 
         [SerializeField]

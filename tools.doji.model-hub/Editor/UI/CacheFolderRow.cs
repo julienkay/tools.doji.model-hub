@@ -48,30 +48,6 @@ namespace Doji.AI.ModelHub.Editor
         }
 
         /// <summary>
-        /// A warning with a Move button when the Hugging Face login is not in HF_HOME but in the folder used without it, else null.
-        /// </summary>
-        public static VisualElement BuildStrayLoginCallout()
-        {
-            var login = HuggingFaceLogin.FindStray();
-            if (login == null)
-            {
-                return null;
-            }
-
-            var move = UiKit.Button("Move Login", () => CacheFolderChange.MoveLogin(login));
-            move.tooltip = $"Moves {string.Join(" and ", login.FileNames)} from '{login.From}' to '{login.To}'.";
-            var callout = UiKit.Callout(
-                UiTone.Warning,
-                "Hugging Face login is not in HF_HOME",
-                $"{login.From} → {login.To}",
-                move);
-            callout.tooltip =
-                $"HF_HOME is '{login.To}', so huggingface_hub and the hf command look for your login there and find none. " +
-                $"The login from 'hf auth login' is in '{login.From}', the folder huggingface_hub uses without HF_HOME.";
-            return callout;
-        }
-
-        /// <summary>
         /// What set the folder, in one or two words: the environment variable name, <c>Preferences</c>, or <c>Default</c>.
         /// </summary>
         internal static string ShortSource(string source)

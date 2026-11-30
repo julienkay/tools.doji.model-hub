@@ -228,7 +228,7 @@ When you change a folder, AI Model Hub offers to move what is in the old one. On
 
 `HF_HOME` moves the whole Hugging Face folder: the download cache in `hub`, the Xet cache, and the login from `hf auth login`. `HF_HUB_CACHE` moves only the download cache. **Also set it for Python** sets `HF_HOME` when the folder you choose is named `hub`, so everything stays in one place.
 
-When `HF_HOME` is set but your login is in the folder used without it (`~/.cache/huggingface`), Python tools are not logged in. Project Settings and Preferences then show **Hugging Face login is not in HF_HOME**. **Move Login** moves `token` and `stored_tokens` into `HF_HOME`. AI Model Hub never replaces a login that is already there. When AI Model Hub sets `HF_HOME` itself, it offers to move the login at once.
+AI Model Hub downloads public models and uses no login. Python tools do: after you set `HF_HOME`, they look for the login in the new folder. Run `hf auth login` again, or move `token` and `stored_tokens` from `~/.cache/huggingface` into the `HF_HOME` folder.
 
 On Windows, Unity Hub passes the environment variables it started with to every Editor it opens. If you change `HF_HOME`, `HF_HUB_CACHE`, or `DOJI_MODEL_HUB_DATA_ROOT` while Unity Hub runs, the Editor keeps the old value, and AI Model Hub shows a warning. Quit Unity Hub, also from the system tray, and start it and the Editor again, or choose the folder here. On macOS, variables set in a shell profile never reach Unity Hub or the Editor; use the custom folder.
 

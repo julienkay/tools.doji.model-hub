@@ -125,12 +125,6 @@ namespace Doji.AI.ModelHub.Editor
                 card.Add(UiKit.Callout(UiTone.Warning, "Restart Unity Hub to use a changed variable", stale));
             }
 
-            var login = CacheFolderRow.BuildStrayLoginCallout();
-            if (login != null)
-            {
-                card.Add(login);
-            }
-
             card.Add(CacheFolderRow.Build(report.HubCache, "Download cache", CacheFolderRow.HubCacheTooltip));
             card.Add(UiKit.Element("ps-folder-divider"));
             card.Add(CacheFolderRow.Build(report.DataRoot, "Converted models", CacheFolderRow.DataRootTooltip));

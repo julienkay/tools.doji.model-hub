@@ -118,14 +118,26 @@ namespace Doji.AI.ModelHub
                 return hubCache;
             }
 
-            var home = ReadPathVariable(HomeEnvironmentVariable);
-            if (home == null)
-            {
-                var cacheHome = ReadPathVariable("XDG_CACHE_HOME") ?? Path.Combine(GetUserHome(), ".cache");
-                home = Path.Combine(cacheHome, "huggingface");
-            }
+            return Path.Combine(GetHuggingFaceHome(), "hub");
+        }
 
-            return Path.Combine(home, "hub");
+        /// <summary>
+        /// Gets the Hugging Face home folder, resolved like <c>huggingface_hub</c>: <c>HF_HOME</c>, else
+        /// <see cref="GetFallbackHuggingFaceHome"/>. It holds the cache in <c>hub</c>, the Xet cache, and the login token.
+        /// </summary>
+        internal static string GetHuggingFaceHome()
+        {
+            return ReadPathVariable(HomeEnvironmentVariable) ?? GetFallbackHuggingFaceHome();
+        }
+
+        /// <summary>
+        /// Gets the Hugging Face home folder that applies without <c>HF_HOME</c>: <c>$XDG_CACHE_HOME/huggingface</c>,
+        /// else <c>~/.cache/huggingface</c>.
+        /// </summary>
+        internal static string GetFallbackHuggingFaceHome()
+        {
+            var cacheHome = ReadPathVariable("XDG_CACHE_HOME") ?? Path.Combine(GetUserHome(), ".cache");
+            return Path.Combine(cacheHome, "huggingface");
         }
 
         /// <summary>

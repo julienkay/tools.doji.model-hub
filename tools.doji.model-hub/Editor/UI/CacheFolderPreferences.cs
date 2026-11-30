@@ -73,6 +73,12 @@ namespace Doji.AI.ModelHub.Editor
                 root.Add(UiKit.Callout(UiTone.Warning, "Restart Unity Hub to use a changed variable", stale));
             }
 
+            var login = CacheFolderRow.BuildStrayLoginCallout();
+            if (login != null)
+            {
+                root.Add(login);
+            }
+
             root.Add(BuildFolderSection(
                 CacheFolderKind.HubCache,
                 "Download cache",
@@ -128,7 +134,7 @@ namespace Doji.AI.ModelHub.Editor
             {
                 pythonToggle = new Toggle("Also set it for Python")
                 {
-                    tooltip = "Sets HF_HOME (or HF_HUB_CACHE) for your user account, so huggingface_hub and other programs started from now on use this folder. AI Model Hub asks before it changes the variable."
+                    tooltip = "Sets HF_HOME for your user account when the folder is named hub, so huggingface_hub and other programs started from now on keep the cache, the Xet cache and the login in its parent folder. Otherwise sets HF_HUB_CACHE, which moves only the cache. AI Model Hub asks before it changes the variable, and offers to move your login."
                 };
                 card.Add(pythonToggle);
             }

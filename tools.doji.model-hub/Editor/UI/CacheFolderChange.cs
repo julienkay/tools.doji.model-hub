@@ -239,6 +239,34 @@ namespace Doji.AI.ModelHub.Editor
                 EditorUtility.DisplayDialog(DialogTitle, $"{name} could not be set: {exception.Message}", "OK");
             }
 
+            var login = HuggingFaceLogin.FindStray(environment);
+            if (login != null && EditorUtility.DisplayDialog(
+                    DialogTitle,
+                    $"Your Hugging Face login is in '{login.From}'. With {name} set, huggingface_hub looks for it in '{login.To}'.\n\nMove the login there too?",
+                    "Move Login",
+                    "Don't Move"))
+            {
+                MoveLogin(login);
+                return;
+            }
+
+            OnFoldersChanged();
+        }
+
+        /// <summary>
+        /// Moves the Hugging Face login into the home in use, and reports a failure.
+        /// </summary>
+        public static void MoveLogin(StrayHuggingFaceLogin login)
+        {
+            try
+            {
+                HuggingFaceLogin.Move(login);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                EditorUtility.DisplayDialog(DialogTitle, $"The login could not be moved: {exception.Message}", "OK");
+            }
+
             OnFoldersChanged();
         }
 

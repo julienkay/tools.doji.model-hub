@@ -178,6 +178,7 @@ namespace Doji.AI.ModelHub.Editor
                     {
                         case SyncOperationMode.DownloadOnly:
                             cachedFile = await _rawCacheService.GetOrDownloadAsync(dependency, null, cancellationToken);
+                            importedArtifact = await CachedModelImporter.ImportWithoutConversionAsync(_projectImportService, dependency, cachedFile, cancellationToken);
                             break;
                         case SyncOperationMode.MaterializeOnly:
                             cachedFile = _rawCacheService.GetCachedOrThrow(dependency);

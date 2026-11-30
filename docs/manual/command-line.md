@@ -9,7 +9,7 @@ The commands do what the Model Hub buttons do. They never open a dialog: each co
 | Command | Does |
 |---|---|
 | `model_hub_status [--repo <id>]` | Lists every model the project's manifests declare: the owner package, the model id, the requested revision, the commit it resolved to, the state and its reason, and each file with whether it is optional, used by the project, downloaded, and set up. Reads local state only. |
-| `model_hub_sync [--repo <id>] [--mode full\|download] [--wait true]` | Starts a background download and setup of the models that need it, and returns at once. `full` (the default) downloads and converts; `download` only downloads. |
+| `model_hub_sync [--repo <id>] [--mode full\|download] [--wait true]` | Starts a background download and setup of the models that need it, and returns at once. `full` (the default) downloads and converts; `download` downloads and converts nothing. A model with no ONNX file to convert, or whose conversions exist, is then ready to load. |
 | `model_hub_sync_status` | Says whether a sync runs, shows its progress (the model, the current file, bytes downloaded), and the result of the last sync for each model. |
 | `model_hub_add --repo <id> [--path <path>]` | Adds an optional model of a package to the project manifest, like **Add** in the Model Hub window. With `--path`, adds one optional file, like the **Files** tab. It does not start a download: run `model_hub_sync` afterwards. |
 | `model_hub_remove --repo <id> [--path <path>]` | Removes an optional model or file from the project manifest. Downloaded files stay in the cache. |

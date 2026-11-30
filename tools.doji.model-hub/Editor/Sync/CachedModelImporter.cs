@@ -69,5 +69,26 @@ namespace Doji.AI.ModelHub.Editor
 
             return result;
         }
+
+        /// <summary>
+        /// Writes this project's records of a downloaded model when that needs no conversion, so a download-only sync
+        /// makes a model without ONNX files, or with conversions that already exist, loadable. Returns null when an ONNX
+        /// file needs converting.
+        /// </summary>
+        public static async System.Threading.Tasks.Task<ImportedModelArtifact> ImportWithoutConversionAsync(
+            IProjectImportService importService,
+            DiscoveredModelDependency dependency,
+            CachedSnapshot cachedSnapshot,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                return await importService.ImportAsync(dependency, cachedSnapshot, cancellationToken, allowConversion: false);
+            }
+            catch (ConversionRequiredException)
+            {
+                return null;
+            }
+        }
     }
 }

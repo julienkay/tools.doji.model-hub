@@ -573,6 +573,11 @@ namespace Doji.AI.ModelHub.Editor
                                     dependency,
                                     downloadProgress,
                                     operationContext.CancellationToken);
+                                importedArtifact = await CachedModelImporter.ImportWithoutConversionAsync(
+                                    importService,
+                                    dependency,
+                                    cachedFile,
+                                    operationContext.CancellationToken);
                                 break;
                             case SyncOperationMode.MaterializeOnly:
                                 _progress = _progress?.With(phase: "importing", clearFile: true);

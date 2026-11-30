@@ -41,6 +41,12 @@ namespace Doji.AI.ModelHub
         internal static Func<Task<bool>> EditorWaitForSync { get; set; }
 
         /// <summary>
+        /// Editor hook, null in players: says what is missing for a request that a manifest already declares, for
+        /// example that the model is not downloaded or not set up, and how to sync it. Null when no manifest declares it.
+        /// </summary>
+        internal static Func<HubRequest, string> EditorDescribeDeclared { get; set; }
+
+        /// <summary>
         /// Test hook that replaces the registry a player would read.
         /// </summary>
         internal static RuntimeRegistry RegistryOverride { get; set; }
@@ -146,7 +152,7 @@ namespace Doji.AI.ModelHub
 
             var owner = packageId == null ? string.Empty : $" for package '{packageId}'";
             throw new FileNotFoundException(known.Count == 0
-                ? $"AI Model Hub has no model '{repoId}'{owner}. {DescribeManifestEntry(new[] { HubRequest.Files(repoId, repoPath) })}"
+                ? $"AI Model Hub has no model '{repoId}'{owner}. {DescribeMissing(new[] { HubRequest.Files(repoId, repoPath).ForPackage(packageId) })}"
                 : $"AI Model Hub model '{repoId}'{owner} has no file '{repoPath}'. Its files are: {string.Join(", ", known)}. {DescribeManifestEntry(new[] { HubRequest.Files(repoId, repoPath) })}");
         }
 
@@ -169,6 +175,35 @@ namespace Doji.AI.ModelHub
 
             throw new InvalidOperationException(
                 $"AI Model Hub asks whether to add or download '{request.RepoId}'. Load it again when that is done, or use the async API, which waits for it.");
+        }
+
+        /// <summary>
+        /// What to do about <paramref name="missing"/>: in the Editor, for a model a manifest declares, what is missing
+        /// and how to sync it; otherwise the manifest entry that would make it load.
+        /// </summary>
+        internal static string DescribeMissing(IReadOnlyList<HubRequest> missing)
+        {
+            var parts = new List<string>();
+            var undeclared = new List<HubRequest>();
+            foreach (var request in missing)
+            {
+                var declared = Application.isEditor && RegistryOverride == null ? EditorDescribeDeclared?.Invoke(request) : null;
+                if (declared != null)
+                {
+                    parts.Add(declared);
+                }
+                else
+                {
+                    undeclared.Add(request);
+                }
+            }
+
+            if (undeclared.Count > 0)
+            {
+                parts.Add(DescribeManifestEntry(undeclared));
+            }
+
+            return string.Join(" ", parts);
         }
 
         /// <summary>
@@ -240,7 +275,7 @@ namespace Doji.AI.ModelHub
             if (missing.Count > 0)
             {
                 throw new FileNotFoundException(
-                    $"AI Model Hub cannot load {string.Join("; ", missing)} in this project. {DescribeManifestEntry(missing)}");
+                    $"AI Model Hub cannot load {string.Join("; ", missing)} in this project. {DescribeMissing(missing)}");
             }
 
             foreach (var model in GetModels(catalog, requests))
@@ -272,7 +307,7 @@ namespace Doji.AI.ModelHub
                 }
 
                 throw new FileNotFoundException(
-                    $"AI Model Hub cannot load {string.Join("; ", missing)} in this project. {DescribeManifestEntry(missing)}");
+                    $"AI Model Hub cannot load {string.Join("; ", missing)} in this project. {DescribeMissing(missing)}");
             }
 
             foreach (var model in GetModels(catalog, requests))

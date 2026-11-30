@@ -18,7 +18,7 @@ Follow this order. Do not skip step 1.
    `reasonCode`, `message`, `optional`, `enabled`, `downloadSizeBytes`, and `files` (`optional`, `enabled`,
    `cached`, `imported`, `sizeBytes`). `NotEnabled` is an optional model the project did not enable: it needs no
    action unless the user wants it.
-2. **Sync.** `unity command model_hub_sync` (or `--repo owner/model`; `--mode download` only downloads). It
+2. **Sync.** `unity command model_hub_sync` (or `--repo owner/model`; `--mode download` downloads and converts nothing; a model with no ONNX file to convert is then ready). It
    returns at once. If `started` is `false`, read each `dependencies[].reason` and stop or fix:
    - `ready`: nothing to do.
    - `selection_required`: every model file is optional and none is on. Ask the user which file to turn on.

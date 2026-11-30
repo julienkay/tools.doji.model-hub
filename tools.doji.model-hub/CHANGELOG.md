@@ -72,6 +72,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Fixed
 
+- A sync with `--mode download` (or `-modelHubMode download` in batch mode) did not set up a model, so `Hub.EnsureAvailableAsync` and the other load methods could not find it, even when the model had no ONNX file to convert. A download-only sync now sets up every model that needs no conversion.
+- In the Editor, a load of a model that a manifest declares but that is not downloaded or not set up said to add the model to a manifest. The error now says what is missing and names the sync command.
 - The setup prompt offered **Convert** without a size for a model that was never downloaded on this machine. It now offers **Download** with the download size.
 - A build bundled an optional file that the project used before and no longer uses, because the import record still listed it. Builds now take only the files the project uses.
 - A player build bundles the real files of a model. Before, when the Hugging Face cache stored a bundled file as a symbolic link, the build copied the link. On Windows without the symbolic link privilege, the build then failed with `A required privilege is not held by the client`. This affected `.sentis` files from the Hub, and configs, tokenizers and other data files.

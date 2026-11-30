@@ -111,8 +111,36 @@ namespace Doji.AI.ModelHub.Editor.Tests
             Assert.That(importService.CallCount, Is.EqualTo(1));
         }
 
+        /// <summary>
+        /// Verifies a download-only sync leaves a model whose ONNX files need converting unconverted.
+        /// </summary>
         [Test]
-        public async Task SyncAsync_DownloadOnly_SkipsMaterialization()
+        public async Task SyncAsync_DownloadOnly_DoesNotConvert()
+        {
+            var dependency = CreateDependency("doji/test-model");
+            var discoveryReport = new DiscoveryReport(
+                new[] { dependency },
+                Array.Empty<ManifestDiscoveryIssue>());
+            var rawCacheService = new FakeRawCacheService();
+            var importService = new FakeProjectImportService { RequiresConversion = true };
+            var syncService = new SyncService(rawCacheService, importService);
+
+            var report = await syncService.SyncAsync(discoveryReport, SyncOperationMode.DownloadOnly, CancellationToken.None);
+
+            Assert.That(report.SuccessCount, Is.EqualTo(1));
+            Assert.That(report.ModelResults[0].Mode, Is.EqualTo(SyncOperationMode.DownloadOnly));
+            Assert.That(report.ModelResults[0].CachedFile, Is.Not.Null);
+            Assert.That(report.ModelResults[0].ImportedArtifact, Is.Null);
+            Assert.That(rawCacheService.CallCount, Is.EqualTo(1));
+            Assert.That(importService.LastAllowConversion, Is.False);
+        }
+
+        /// <summary>
+        /// Verifies a download-only sync records a model that needs no conversion, for example one with only
+        /// safetensors and JSON files, so it loads without a full sync. Before, batch mode left it unloadable.
+        /// </summary>
+        [Test]
+        public async Task SyncAsync_DownloadOnly_RecordsAModelThatNeedsNoConversion()
         {
             var dependency = CreateDependency("doji/test-model");
             var discoveryReport = new DiscoveryReport(
@@ -125,11 +153,9 @@ namespace Doji.AI.ModelHub.Editor.Tests
             var report = await syncService.SyncAsync(discoveryReport, SyncOperationMode.DownloadOnly, CancellationToken.None);
 
             Assert.That(report.SuccessCount, Is.EqualTo(1));
-            Assert.That(report.ModelResults[0].Mode, Is.EqualTo(SyncOperationMode.DownloadOnly));
-            Assert.That(report.ModelResults[0].CachedFile, Is.Not.Null);
-            Assert.That(report.ModelResults[0].ImportedArtifact, Is.Null);
-            Assert.That(rawCacheService.CallCount, Is.EqualTo(1));
-            Assert.That(importService.CallCount, Is.EqualTo(0));
+            Assert.That(report.ModelResults[0].ImportedArtifact, Is.Not.Null);
+            Assert.That(importService.CallCount, Is.EqualTo(1));
+            Assert.That(importService.LastAllowConversion, Is.False);
         }
 
         [Test]
@@ -235,6 +261,13 @@ namespace Doji.AI.ModelHub.Editor.Tests
             private readonly string _failingModelId;
             public int CallCount { get; private set; }
 
+            /// <summary>
+            /// When true, an import without conversions allowed throws <see cref="ConversionRequiredException"/>.
+            /// </summary>
+            public bool RequiresConversion { get; set; }
+
+            public bool? LastAllowConversion { get; private set; }
+
             public FakeProjectImportService(string failingModelId = null)
             {
                 _failingModelId = failingModelId;
@@ -247,6 +280,12 @@ namespace Doji.AI.ModelHub.Editor.Tests
                 bool allowConversion = true)
             {
                 CallCount++;
+                LastAllowConversion = allowConversion;
+                if (!allowConversion && RequiresConversion)
+                {
+                    throw new ConversionRequiredException(dependency.Repository, new[] { "model.onnx" });
+                }
+
                 if (dependency.ModelId == _failingModelId)
                 {
                     throw new InvalidOperationException("Simulated import failure");

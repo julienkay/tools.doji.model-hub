@@ -25,7 +25,7 @@ The size on the button is the total download. Converting large models takes CPU,
 
 ## When code loads a model the project does not have
 
-![Load prompt titled "Add AI models to this project?". One card says onnx-community/depth-anything-v2-small is not used by this project yet, with 1 file, 94.5 MB to download: onnx/model.onnx. The buttons are Cancel, Open in AI Model Hub, and Add to Project and Download · 94.5 MB.](../images/manual/load-prompt-add.webp)
+![Load prompt titled "Add AI models to this project?". One card shows onnx-community/depth-anything-v2-small with 1 file · 94.5 MB · onnx/model.onnx. The buttons are Cancel, Open in AI Model Hub, and Add to Project and Download · 94.5 MB.](../images/manual/load-prompt-add.webp)
 
 You pasted a code snippet, or you use a sample, that loads a model by its Hugging Face id:
 
@@ -55,7 +55,7 @@ Code such as `Hub.FromPretrained("onnx-community/depth-anything-v2-small")` name
 
 ### When a package offers an optional model
 
-![Load prompt card that says julienkay/sentis-MiDaS is not used by this project yet, 1 file: onnx/midas_v21_small_256.onnx. The primary button says Add to Project.](../images/manual/load-prompt-optional.webp)
+![Load prompt card for julienkay/sentis-MiDaS with 1 file · onnx/midas_v21_small_256.onnx. The primary button says Add to Project.](../images/manual/load-prompt-optional.webp)
 
 A package can offer extra models that it does not download for every project, for example larger, more accurate variants. They show in Model Hub as **Available**, with their size. When your code uses one, the prompt asks to add it. The package already says which files it needs, so there is nothing to choose.
 

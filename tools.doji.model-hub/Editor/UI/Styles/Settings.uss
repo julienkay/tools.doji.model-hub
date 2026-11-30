@@ -122,13 +122,6 @@
     background-color: var(--hf-border-subtle);
 }
 
-.ps-card-hint {
-    margin-top: 8px;
-    font-size: 11px;
-    white-space: normal;
-    color: var(--hf-text-muted);
-}
-
 .ps-footer {
     margin-top: 22px;
     font-size: 11px;

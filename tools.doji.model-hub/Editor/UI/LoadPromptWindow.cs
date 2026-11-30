@@ -84,8 +84,10 @@ namespace Doji.AI.ModelHub.Editor
             var header = UiKit.Element("sp-header");
             header.Add(UiKit.Icon("Package Manager", "sp-header__icon"));
             var text = UiKit.Element("sp-header__text");
-            text.Add(UiKit.Text(_cards.All(card => card.Listed) ? "Download AI models?" : "Add AI models to this project?", "sp-headline"));
-            text.Add(UiKit.Text("Code asked for these models. AI Model Hub adds them to the project manifest, so builds include them, and downloads them.", "sp-body"));
+            var headline = UiKit.Text(_cards.All(card => card.Listed) ? "Download AI models?" : "Add AI models to this project?", "sp-headline");
+            headline.tooltip = "Code asked for these models. AI Model Hub adds them to the project manifest, so builds include them, and downloads them.";
+            text.Add(headline);
+            text.Add(UiKit.Text(_cards.All(card => card.Listed) ? "Code asked for models this machine has not downloaded." : "Code asked for models no manifest lists.", "sp-body"));
             header.Add(text);
             root.Add(header);
 
@@ -117,9 +119,7 @@ namespace Doji.AI.ModelHub.Editor
         {
             var row = UiKit.Element("sp-model");
             var body = UiKit.Element("sp-model__text");
-            body.Add(UiKit.Text(card.Listed
-                ? $"{card.RepoId} is not downloaded yet."
-                : $"{card.RepoId} is not used by this project yet.", "sp-model__name"));
+            body.Add(UiKit.Text(card.RepoId, "sp-model__name"));
 
             if (card.Loading)
             {
@@ -135,14 +135,14 @@ namespace Doji.AI.ModelHub.Editor
                 var count = card.Files.Count == 1 ? "1 file" : $"{card.Files.Count} files";
                 body.Add(UiKit.Text(card.Files.Count == 0
                     ? card.DeclaredByPackage
-                        ? $"The files that the package declares{(card.DownloadBytes > 0 ? $", {size} to download" : string.Empty)}."
+                        ? $"The files the package declares{(card.DownloadBytes > 0 ? $" · {size}" : string.Empty)}"
                         : "Choose the files to use."
-                    : $"{count}{(string.IsNullOrWhiteSpace(size) || card.DownloadBytes == 0 ? string.Empty : $", {size} to download")}: {string.Join(", ", card.Files)}", "sp-model__detail"));
+                    : $"{count}{(string.IsNullOrWhiteSpace(size) || card.DownloadBytes == 0 ? string.Empty : $" · {size}")} · {string.Join(", ", card.Files)}", "sp-model__detail"));
             }
 
             if (card.Offline && !card.Loading)
             {
-                body.Add(UiKit.Text("Hugging Face does not answer. The card shows the files in the cache.", "sp-model__detail"));
+                body.Add(UiKit.Text("Offline: files from the cache.", "sp-model__detail"));
             }
 
             if (!card.Listed && card.Package.HasValue)

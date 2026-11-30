@@ -96,7 +96,7 @@ Expand an ONNX file to change how AI Model Hub converts it. `.sentis` files have
 - **Source weights**: the weight size of the downloaded ONNX file per data type, for example `120 MB Float16`.
 - **Converted weights**: the weight size after import and after quantization, for example `240 MB → 120 MB`.
 - A note when the setting does not fit the file: an error when the file uses quantized ONNX operators that cannot be converted, or advice to choose `Float16` when the source weights are float16 and quantization is `None`.
-- **Location**: the downloaded file and the converted Sentis model.
+- **Location**: the downloaded file and the converted Sentis model. The folder button shows each in Explorer (or Finder).
 
 After a change, a bar at the bottom offers **Revert** and **Apply & Convert**. Apply saves the settings as a project override and converts the model again. Bundled builds use the new conversion; players that download the model convert it with the same settings. If you switch to another model or tab with unapplied changes, AI Model Hub asks whether to apply or discard them.
 
@@ -106,8 +106,10 @@ After a change, a bar at the bottom offers **Revert** and **Apply & Convert**. A
 
 The **Storage** tab shows disk usage in two places:
 
-- **Download cache**: the downloaded files on this machine. All projects share this cache. **Show in Explorer** (or Finder) opens the folder.
+- **Download cache**: the downloaded files on this machine. All projects share this cache.
 - **Converted**: the Sentis models converted from this model's ONNX files. All projects share them. `.sentis` files are not converted: they are used as downloaded.
+
+The folder button on each card opens its folder in Explorer (or Finder). Hover a card's title for what it holds.
 
 **By file** compares the size of each downloaded file with the size of its Sentis model.
 
@@ -234,7 +236,7 @@ On Windows, Unity Hub passes the environment variables it started with to every 
 
 A sync checks first that the download and the converted models fit on their drives. If not, it stops and names the space needed and free per drive.
 
-The page also shows the installed Sentis version and its format generation. Sentis updates reuse converted models; AI Model Hub converts them again only when an update starts a new format generation.
+The page also shows the installed Sentis version and its model format. Sentis updates reuse converted models; AI Model Hub converts them again only when an update starts a new model format.
 
 ## Manifest Inspector
 

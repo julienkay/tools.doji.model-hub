@@ -685,14 +685,10 @@
 
 /* Download cache */
 
-.mh-cache-hint {
-    margin-top: 10px;
-}
-
 .mh-legend {
     flex-direction: row;
     flex-wrap: wrap;
-    margin-top: 6px;
+    margin-top: 12px;
 }
 
 .mh-legend__item {

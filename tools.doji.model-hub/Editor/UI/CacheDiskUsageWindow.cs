@@ -125,7 +125,9 @@ namespace Doji.AI.ModelHub.Editor
 
             var header = UiKit.Element("mh-header");
             var headerText = UiKit.Element("mh-header__text");
-            headerText.Add(UiKit.Text("Model Cache Disk Usage", "hf-title"));
+            var title = UiKit.Text("Model Cache Disk Usage", "hf-title");
+            title.tooltip = "The Hugging Face cache on this machine. Other Unity projects and Python tools that use huggingface_hub share these downloads.";
+            headerText.Add(title);
             var subtitle = UiKit.Element("mh-header__subtitle");
             var count = overview.Repositories.Count;
             subtitle.Add(UiKit.Text($"{UiKit.FormatBytes(overview.TotalSizeInBytes) ?? "0 B"} · {CacheTiles.DescribeCount(overview)}"));
@@ -134,9 +136,6 @@ namespace Doji.AI.ModelHub.Editor
             header.Add(headerText);
             header.Add(UiKit.IconButton("Refresh", "Scan the cache again", Refresh));
             _content.Add(header);
-            _content.Add(UiKit.Text(
-                "The Hugging Face cache on this machine. Other Unity projects and Python tools that use huggingface_hub share these downloads.",
-                "hf-section__hint", "mh-cache-hint"));
 
             if (count == 0)
             {
@@ -387,7 +386,7 @@ namespace Doji.AI.ModelHub.Editor
             var repository = GetSelectedRepository();
             if (repository == null)
             {
-                _card.Add(UiKit.Text("Select a tile to see what it is and to remove it from the cache.", "hf-muted", "hf-wrap"));
+                _card.Add(UiKit.Text("Select a tile for details.", "hf-muted", "hf-wrap"));
                 return;
             }
 

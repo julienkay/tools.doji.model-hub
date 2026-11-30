@@ -38,15 +38,17 @@ namespace Doji.AI.ModelHub.Editor
             _foldersPanel.Add(BuildFolderEntry("Converted models", report.DataRoot));
 
             _foldersWarning.Clear();
-            var stale = CacheFolders.BuildStaleMessage(report.StaleVariables);
+            var stale = CacheFolders.BuildStaleSummary(report.StaleVariables);
             UiKit.SetVisible(_foldersWarning, stale != null);
             if (stale != null)
             {
-                _foldersWarning.Add(UiKit.Callout(
+                var callout = UiKit.Callout(
                     UiTone.Warning,
                     "This Editor uses an old environment variable",
                     stale,
-                    UiKit.Button("Choose Folders…", CacheFolderPreferences.Open)));
+                    UiKit.Button("Choose Folders…", CacheFolderPreferences.Open));
+                callout.tooltip = CacheFolders.BuildStaleMessage(report.StaleVariables);
+                _foldersWarning.Add(callout);
             }
         }
 

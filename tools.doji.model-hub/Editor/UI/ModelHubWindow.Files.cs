@@ -44,11 +44,6 @@ namespace Doji.AI.ModelHub.Editor
             var unusedCount = item.Files.Count(file => !file.IsDependencySelected);
 
             var toolbar = UiKit.Element("mh-files-toolbar");
-            toolbar.Add(UiKit.Text(
-                item.Files.Any(file => file.SupportsImportRecipeEditing)
-                    ? "Expand a model file to change how it is imported."
-                    : "Files this project uses from the model.",
-                "hf-muted"));
             toolbar.Add(UiKit.Spacer());
             if (unusedCount > 0)
             {
@@ -61,7 +56,10 @@ namespace Doji.AI.ModelHub.Editor
                 toolbar.Add(showUnused);
             }
 
-            content.Add(toolbar);
+            if (unusedCount > 0)
+            {
+                content.Add(toolbar);
+            }
 
             var files = item.Files
                 .Where(file => _showUnusedFiles || file.IsDependencySelected)
@@ -240,7 +238,7 @@ namespace Doji.AI.ModelHub.Editor
             var value = UiKit.Text(Path.GetFileName(path), "hf-ellipsis", "hf-grow");
             value.tooltip = path;
             row.Add(value);
-            row.Add(UiKit.LinkButton(actionLabel, action, path));
+            row.Add(UiKit.IconButton("FolderOpened Icon", $"{actionLabel}\n{path}", action));
             return row;
         }
 

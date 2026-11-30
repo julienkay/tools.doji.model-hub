@@ -67,10 +67,12 @@ namespace Doji.AI.ModelHub.Editor
             root.Add(intro);
 
             var report = CacheFolders.Describe();
-            var stale = CacheFolders.BuildStaleMessage(report.StaleVariables);
+            var stale = CacheFolders.BuildStaleSummary(report.StaleVariables);
             if (stale != null)
             {
-                root.Add(UiKit.Callout(UiTone.Warning, "Restart Unity Hub to use a changed variable", stale));
+                var callout = UiKit.Callout(UiTone.Warning, "Restart Unity Hub to use a changed variable", stale);
+                callout.tooltip = CacheFolders.BuildStaleMessage(report.StaleVariables);
+                root.Add(callout);
             }
 
             root.Add(BuildFolderSection(

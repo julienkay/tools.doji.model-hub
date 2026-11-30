@@ -57,10 +57,6 @@ namespace Doji.AI.ModelHub.Editor
             header.Add(UiKit.Spacer());
             header.Add(UiKit.Button("Open Model Hub", () => ModelHubWindow.OpenWindow()));
             root.Add(header);
-            root.Add(UiKit.Text(
-                "Packages bring their own model lists. Add models here that this project needs directly.",
-                "ps-intro"));
-
             var models = UiKit.Element("hf-section");
             models.Add(new ManifestEditorElement(
                 new ProjectSettingsManifestDocumentStore(),
@@ -70,14 +66,21 @@ namespace Doji.AI.ModelHub.Editor
                     EmptyMessage = "No project models. Packages can still bring their own.",
                     AfterApply = InternalEditorUtility.RepaintAllViews
                 }));
+            var modelsTitle = models.Q(className: "hf-heading");
+            if (modelsTitle != null)
+            {
+                modelsTitle.tooltip = "Models this project needs directly. Packages bring their own model lists.";
+            }
+
             root.Add(models);
 
             root.Add(BuildDeliverySection());
             root.Add(BuildCacheSection());
 
-            root.Add(UiKit.Text(
-                $"Sentis {ProjectImportService.GetSentisVersion()}, format generation {SentisCompatibility.GetGeneration(ProjectImportService.GetSentisVersion())}. Sentis updates reuse converted models; only a new format generation converts them again.",
-                "ps-footer"));
+            var sentisVersion = ProjectImportService.GetSentisVersion();
+            var footer = UiKit.Text($"Sentis {sentisVersion} · model format {SentisCompatibility.GetGeneration(sentisVersion)}", "ps-footer");
+            footer.tooltip = "Sentis updates reuse converted models. Only a new model format converts them again.";
+            root.Add(footer);
             UpdateCacheSection(root);
         }
 
@@ -90,10 +93,8 @@ namespace Doji.AI.ModelHub.Editor
             var field = new DropdownField("Models", choices, settings.DefaultDelivery == ModelDelivery.Download ? 1 : 0);
             field.RegisterValueChangedCallback(evt =>
                 settings.SetDefaultDelivery(choices.IndexOf(evt.newValue) == 1 ? ModelDelivery.Download : ModelDelivery.Bundle));
+            field.tooltip = "Bundled models ship in StreamingAssets. Downloaded models are fetched from Hugging Face the first time a player loads them, at the commit tested in this project, into the device's cache. Desktop players use the user's Hugging Face cache, so models Python or other apps downloaded are reused. Override this per model in the Model Hub.";
             card.Add(field);
-            card.Add(UiKit.Text(
-                "Bundled models ship in StreamingAssets. Downloaded models are fetched from Hugging Face the first time a player loads them, at the commit tested in this project, into the device's cache. Desktop players use the user's Hugging Face cache, so models Python or other apps downloaded are reused. Override this per model in the Model Hub.",
-                "ps-card-hint"));
             section.Add(card);
             return section;
         }
@@ -119,10 +120,12 @@ namespace Doji.AI.ModelHub.Editor
 
             card.Clear();
             var report = CacheFolders.Describe();
-            var stale = CacheFolders.BuildStaleMessage(report.StaleVariables);
+            var stale = CacheFolders.BuildStaleSummary(report.StaleVariables);
             if (stale != null)
             {
-                card.Add(UiKit.Callout(UiTone.Warning, "Restart Unity Hub to use a changed variable", stale));
+                var callout = UiKit.Callout(UiTone.Warning, "Restart Unity Hub to use a changed variable", stale);
+                callout.tooltip = CacheFolders.BuildStaleMessage(report.StaleVariables);
+                card.Add(callout);
             }
 
             card.Add(CacheFolderRow.Build(report.HubCache, "Download cache", CacheFolderRow.HubCacheTooltip));

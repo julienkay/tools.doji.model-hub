@@ -232,6 +232,20 @@ namespace Doji.AI.ModelHub.Editor
                    " Quit Unity Hub (also from the system tray), then start Unity Hub and this Editor again. Or choose the folder in Preferences > AI Model Hub, which applies at once.";
         }
 
+        /// <summary>
+        /// One line per stale variable, for example <c>HF_HOME: C:\old → G:\new</c>. Null when nothing is stale.
+        /// </summary>
+        public static string BuildStaleSummary(IReadOnlyList<StaleEnvironmentVariable> staleVariables)
+        {
+            if (staleVariables == null || staleVariables.Count == 0)
+            {
+                return null;
+            }
+
+            return string.Join("\n", staleVariables.Select(variable =>
+                $"{variable.Name}: {variable.EditorValue ?? "(none)"} → {variable.CurrentValue ?? "(none)"}"));
+        }
+
         private static string DescribeValue(string value)
         {
             return value == null ? "no value" : $"'{value}'";

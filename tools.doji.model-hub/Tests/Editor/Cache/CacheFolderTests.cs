@@ -193,6 +193,9 @@ namespace Doji.AI.ModelHub.Editor.Tests
                     @"HF_HOME: this Editor uses 'C:\old\huggingface', new programs get 'G:\huggingface'. " +
                     @"DOJI_MODEL_HUB_DATA_ROOT: this Editor uses no value, new programs get 'G:\Doji\ModelHub'. " +
                     "Quit Unity Hub (also from the system tray), then start Unity Hub and this Editor again. Or choose the folder in Preferences > AI Model Hub, which applies at once."));
+            Assert.That(
+                CacheFolders.BuildStaleSummary(stale),
+                Is.EqualTo("HF_HOME: C:\\old\\huggingface → G:\\huggingface\nDOJI_MODEL_HUB_DATA_ROOT: (none) → G:\\Doji\\ModelHub"));
         }
 
         /// <summary>

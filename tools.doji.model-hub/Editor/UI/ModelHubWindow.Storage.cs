@@ -17,7 +17,8 @@ namespace Doji.AI.ModelHub.Editor
                 "Download cache",
                 "mh-stat__swatch--cache",
                 item.CacheSizeOnDiskBytes,
-                item.CacheSizeOnDiskBytes.HasValue ? "Shared by all projects on this machine" : "Not downloaded on this machine",
+                item.CacheSizeOnDiskBytes.HasValue ? null : "Not downloaded",
+                "The downloaded files. Unity projects and Python tools on this machine share them.",
                 item.RawSnapshotRootPath,
                 UiKit.RevealInFileBrowserLabel,
                 () => ProjectSettingsLinks.RevealPath(item.RawSnapshotRootPath),
@@ -27,8 +28,9 @@ namespace Doji.AI.ModelHub.Editor
                 "mh-stat__swatch--project",
                 item.RuntimeSizeOnDiskBytes,
                 item.RuntimeSizeOnDiskBytes.HasValue
-                    ? "Sentis models converted from ONNX, shared by all projects"
-                    : item.RuntimeFiles.Count > 0 && !item.NeedsConversion ? "Uses the downloaded Sentis files as they are" : "Not converted yet",
+                    ? null
+                    : item.RuntimeFiles.Count > 0 && !item.NeedsConversion ? "Uses the downloaded Sentis files" : "Not converted yet",
+                "Sentis models converted from ONNX. Every project on this machine shares them.",
                 item.RuntimeModelFolder,
                 UiKit.RevealInFileBrowserLabel,
                 () => ProjectSettingsLinks.RevealPath(item.RuntimeModelFolder),
@@ -72,6 +74,7 @@ namespace Doji.AI.ModelHub.Editor
             string swatchClass,
             long? bytes,
             string detail,
+            string tooltip,
             string path,
             string actionLabel,
             Action action,
@@ -81,15 +84,20 @@ namespace Doji.AI.ModelHub.Editor
             card.EnableInClassList("mh-stat--first", isFirst);
             var header = UiKit.Element("mh-stat__header");
             header.Add(UiKit.Element("mh-stat__swatch", swatchClass));
-            header.Add(UiKit.Text(title.ToUpperInvariant(), "hf-overline"));
-            card.Add(header);
-            card.Add(UiKit.Text(UiKit.FormatBytes(bytes) ?? "—", "mh-stat__value"));
-            var detailLabel = UiKit.Text(detail, "mh-stat__detail");
-            detailLabel.tooltip = path;
-            card.Add(detailLabel);
+            var titleLabel = UiKit.Text(title.ToUpperInvariant(), "hf-overline");
+            titleLabel.tooltip = tooltip;
+            header.Add(titleLabel);
             if (!string.IsNullOrWhiteSpace(path))
             {
-                card.Add(UiKit.LinkButton(actionLabel, action, path));
+                header.Add(UiKit.Spacer());
+                header.Add(UiKit.IconButton("FolderOpened Icon", $"{actionLabel}\n{path}", action));
+            }
+
+            card.Add(header);
+            card.Add(UiKit.Text(UiKit.FormatBytes(bytes) ?? "—", "mh-stat__value"));
+            if (detail != null)
+            {
+                card.Add(UiKit.Text(detail, "mh-stat__detail"));
             }
 
             return card;

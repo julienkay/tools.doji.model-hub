@@ -121,7 +121,7 @@ The folder button on each card opens its folder in Explorer (or Finder). Hover a
 
 The header shows the same **Model card**, **Files**, and **License** links as in **In Project**. The license comes from the model card's metadata. The details show the start of the model card (`README.md`) as plain text. **Show more** shows the whole card. AI Model Hub reads the card from the cache when it was downloaded, else from Hugging Face.
 
-![Add to Project popup with Add to set to This project and one cached model file.](../images/manual/model-hub-add-cached-model.png)
+![Add popup for a cached model, with Add to set to This project and Files set to the 2 cached model files.](../images/manual/model-hub-add-cached-model.webp)
 
 **Add to Project…** opens a popup that lists the model in a manifest, without downloading it again:
 
@@ -156,7 +156,7 @@ Removing is not possible while AI Model Hub downloads or converts models, or whi
 
 ### Add a model
 
-![Add Model popup with a pasted Hugging Face URL, a green check that the model was found, the target set to This project, and All files selected.](../images/manual/add-model-popup.png)
+![Add a model popup with a pasted Hugging Face URL and a green check: found on Hugging Face, ONNX + Sentis. Add to is This project. Under Files, a warning says the model has ONNX and Sentis files, so choose the files you use.](../images/manual/add-model-popup.webp)
 
 **+ Add Model** opens a small form:
 
@@ -256,7 +256,7 @@ If AI Model Hub already knows that a model id does not exist on Hugging Face, Mo
 
 ### File picker
 
-![File picker for julienkay/sentis-MiDaS. Two ONNX files are checked, each with a label; one of them is marked Optional. The footer shows 2 files, 1 optional, and the total size.](../images/manual/file-picker.png)
+![File picker for julienkay/sentis-MiDaS. Two ONNX files are checked, each with a label; one of them is marked Optional. The footer shows 2 files, 1 optional, and the total size.](../images/manual/file-picker.webp)
 
 The file picker lists the model's files at the selected revision, with their sizes:
 

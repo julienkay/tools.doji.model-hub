@@ -72,6 +72,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Fixed
 
+- In the file picker, a long file list squeezed the title into the model ID under it. The title and the model ID now keep their height, and the picker no longer shows the revision.
+- In the **Add a model** popup, the warning about the file choice sat next to the "Found on Hugging Face" line and squeezed it. The warning now shows under the **Files** row.
 - A sync with `--mode download` (or `-modelHubMode download` in batch mode) did not set up a model, so `Hub.EnsureAvailableAsync` and the other load methods could not find it, even when the model had no ONNX file to convert. A download-only sync now sets up every model that needs no conversion.
 - In the Editor, a load of a model that a manifest declares but that is not downloaded or not set up said to add the model to a manifest. The error now says what is missing and names the sync command.
 - The setup prompt offered **Convert** without a size for a model that was never downloaded on this machine. It now offers **Download** with the download size.

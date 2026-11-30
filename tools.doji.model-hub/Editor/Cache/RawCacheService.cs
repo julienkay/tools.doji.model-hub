@@ -24,17 +24,6 @@ namespace Doji.AI.ModelHub.Editor
 
         /// <summary>
         /// Returns cached repository snapshot if required files are already present, otherwise downloads only the missing required files.
-        /// </summary>
-        public Task<CachedSnapshot> GetOrDownloadAsync(
-            DiscoveredModelDependency dependency,
-            IProgress<DownloadProgress> progress,
-            CancellationToken cancellationToken)
-        {
-            return GetOrDownloadAsync(dependency, progress, cancellationToken, conversionFollows: false);
-        }
-
-        /// <summary>
-        /// Like <see cref="GetOrDownloadAsync(DiscoveredModelDependency, IProgress{DownloadProgress}, CancellationToken)"/>.
         /// Before it downloads, it checks that the cache drive holds the missing files and, when
         /// <paramref name="conversionFollows"/> is true, that the data drive also holds the models converted from the
         /// downloaded ONNX files. It throws <see cref="InsufficientDiskSpaceException"/> when they do not fit.
@@ -43,7 +32,7 @@ namespace Doji.AI.ModelHub.Editor
             DiscoveredModelDependency dependency,
             IProgress<DownloadProgress> progress,
             CancellationToken cancellationToken,
-            bool conversionFollows)
+            bool conversionFollows = false)
         {
             var resolvedSnapshot = await _httpClient.ResolveSnapshotVersionAsync(dependency, cancellationToken);
             var snapshotRoot = CachePaths.GetSnapshotRoot(

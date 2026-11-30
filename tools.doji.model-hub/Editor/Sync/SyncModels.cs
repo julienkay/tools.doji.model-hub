@@ -89,12 +89,45 @@ namespace Doji.AI.ModelHub.Editor
     /// </summary>
     internal interface IRawCacheService
     {
+        /// <summary>
+        /// Returns the cached snapshot, downloading the missing files first. With <paramref name="conversionFollows"/>,
+        /// the disk space check also counts the models converted from the downloaded ONNX files.
+        /// </summary>
         Task<CachedSnapshot> GetOrDownloadAsync(
             DiscoveredModelDependency dependency,
             IProgress<DownloadProgress> progress,
-            CancellationToken cancellationToken);
+            CancellationToken cancellationToken,
+            bool conversionFollows = false);
 
         CachedSnapshot GetCachedOrThrow(DiscoveredModelDependency dependency);
+    }
+
+    /// <summary>
+    /// The work of one sync mode for one model, shared by <see cref="SyncService"/> and the background sync, so both
+    /// do the same: a download-only sync also sets up a model that needs no conversion.
+    /// </summary>
+    internal static class SyncStep
+    {
+        public static async Task<(CachedSnapshot Cached, ImportedModelArtifact Imported)> RunAsync(
+            SyncOperationMode mode,
+            DiscoveredModelDependency dependency,
+            IRawCacheService rawCacheService,
+            IProjectImportService importService,
+            IProgress<DownloadProgress> downloadProgress,
+            Action onImporting,
+            CancellationToken cancellationToken)
+        {
+            var cached = mode == SyncOperationMode.MaterializeOnly
+                ? rawCacheService.GetCachedOrThrow(dependency)
+                : await rawCacheService.GetOrDownloadAsync(dependency, downloadProgress, cancellationToken, conversionFollows: mode == SyncOperationMode.Full);
+            if (mode == SyncOperationMode.DownloadOnly)
+            {
+                return (cached, await CachedModelImporter.ImportWithoutConversionAsync(importService, dependency, cached, cancellationToken));
+            }
+
+            onImporting?.Invoke();
+            return (cached, await importService.ImportAsync(dependency, cached, cancellationToken));
+        }
     }
 
     /// <summary>
@@ -171,25 +204,8 @@ namespace Doji.AI.ModelHub.Editor
 
                 try
                 {
-                    CachedSnapshot cachedFile = null;
-                    ImportedModelArtifact importedArtifact = null;
-
-                    switch (mode)
-                    {
-                        case SyncOperationMode.DownloadOnly:
-                            cachedFile = await _rawCacheService.GetOrDownloadAsync(dependency, null, cancellationToken);
-                            importedArtifact = await CachedModelImporter.ImportWithoutConversionAsync(_projectImportService, dependency, cachedFile, cancellationToken);
-                            break;
-                        case SyncOperationMode.MaterializeOnly:
-                            cachedFile = _rawCacheService.GetCachedOrThrow(dependency);
-                            importedArtifact = await _projectImportService.ImportAsync(dependency, cachedFile, cancellationToken);
-                            break;
-                        default:
-                            cachedFile = await _rawCacheService.GetOrDownloadAsync(dependency, null, cancellationToken);
-                            importedArtifact = await _projectImportService.ImportAsync(dependency, cachedFile, cancellationToken);
-                            break;
-                    }
-
+                    var (cachedFile, importedArtifact) = await SyncStep.RunAsync(
+                        mode, dependency, _rawCacheService, _projectImportService, null, null, cancellationToken);
                     modelResults.Add(new ModelSyncResult(mode, dependency, cachedFile, importedArtifact, null));
                 }
                 catch (Exception exception)

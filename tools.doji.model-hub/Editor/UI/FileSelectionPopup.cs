@@ -76,7 +76,7 @@ namespace Doji.AI.ModelHub.Editor
             var header = UiKit.Element("fp-header");
             header.Add(UiKit.Text("Choose files", "hf-heading"));
             root.Add(header);
-            root.Add(UiKit.Text($"{_repository} · {_revision}", "fp-subtitle"));
+            root.Add(UiKit.Text(_repository, "fp-subtitle"));
 
             var controls = UiKit.Element("fp-controls");
             controls.Add(UiKit.SearchField("Filter files", value =>

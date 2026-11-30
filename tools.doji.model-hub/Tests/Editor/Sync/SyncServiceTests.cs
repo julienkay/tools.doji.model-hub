@@ -112,6 +112,25 @@ namespace Doji.AI.ModelHub.Editor.Tests
         }
 
         /// <summary>
+        /// Verifies the disk space check counts converted models for a full sync, and not for a download-only sync,
+        /// which converts nothing.
+        /// </summary>
+        [TestCase(SyncOperationMode.Full, true)]
+        [TestCase(SyncOperationMode.DownloadOnly, false)]
+        public async Task SyncAsync_ChecksSpaceForConversionsOnlyWhenTheyFollow(SyncOperationMode mode, bool conversionFollows)
+        {
+            var discoveryReport = new DiscoveryReport(
+                new[] { CreateDependency("doji/test-model") },
+                Array.Empty<ManifestDiscoveryIssue>());
+            var rawCacheService = new FakeRawCacheService();
+            var syncService = new SyncService(rawCacheService, new FakeProjectImportService());
+
+            await syncService.SyncAsync(discoveryReport, mode, CancellationToken.None);
+
+            Assert.That(rawCacheService.LastConversionFollows, Is.EqualTo(conversionFollows));
+        }
+
+        /// <summary>
         /// Verifies a download-only sync leaves a model whose ONNX files need converting unconverted.
         /// </summary>
         [Test]
@@ -199,13 +218,16 @@ namespace Doji.AI.ModelHub.Editor.Tests
         {
             public int CallCount { get; private set; }
             public int GetCachedCallCount { get; private set; }
+            public bool? LastConversionFollows { get; private set; }
 
             public Task<CachedSnapshot> GetOrDownloadAsync(
                 DiscoveredModelDependency dependency,
                 IProgress<DownloadProgress> progress,
-                CancellationToken cancellationToken)
+                CancellationToken cancellationToken,
+                bool conversionFollows = false)
             {
                 CallCount++;
+                LastConversionFollows = conversionFollows;
                 var metadata = new RawCacheMetadata
                 {
                     Repository = dependency.Repository,

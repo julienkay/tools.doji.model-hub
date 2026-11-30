@@ -564,46 +564,20 @@ namespace Doji.AI.ModelHub.Editor
                             .First(item => string.Equals(item.dependencyKey, GetDependencyKey(dependency), StringComparison.Ordinal))
                             .mode;
 
-                        CachedSnapshot cachedFile = null;
-                        ImportedModelArtifact importedArtifact = null;
-                        switch (operationMode)
-                        {
-                            case SyncOperationMode.DownloadOnly:
-                                cachedFile = await rawCacheService.GetOrDownloadAsync(
-                                    dependency,
-                                    downloadProgress,
-                                    operationContext.CancellationToken);
-                                importedArtifact = await CachedModelImporter.ImportWithoutConversionAsync(
-                                    importService,
-                                    dependency,
-                                    cachedFile,
-                                    operationContext.CancellationToken);
-                                break;
-                            case SyncOperationMode.MaterializeOnly:
-                                _progress = _progress?.With(phase: "importing", clearFile: true);
-                                operationContext.ReportProgress(baseProgress, $"Converting {GetDependencyDisplayLabel(dependency)}");
-                                cachedFile = rawCacheService.GetCachedOrThrow(dependency);
-                                importedArtifact = await importService.ImportAsync(
-                                    dependency,
-                                    cachedFile,
-                                    operationContext.CancellationToken);
-                                break;
-                            default:
-                                cachedFile = await rawCacheService.GetOrDownloadAsync(
-                                    dependency,
-                                    downloadProgress,
-                                    operationContext.CancellationToken,
-                                    conversionFollows: true);
+                        var (cachedFile, importedArtifact) = await SyncStep.RunAsync(
+                            operationMode,
+                            dependency,
+                            rawCacheService,
+                            importService,
+                            downloadProgress,
+                            () =>
+                            {
                                 _progress = _progress?.With(phase: "importing", clearFile: true);
                                 operationContext.ReportProgress(
-                                    totalCount == 0 ? 1f : (index + 1f) / totalCount,
-                                    $"Setting up {GetDependencyDisplayLabel(dependency)}");
-                                importedArtifact = await importService.ImportAsync(
-                                    dependency,
-                                    cachedFile,
-                                    operationContext.CancellationToken);
-                                break;
-                        }
+                                    operationMode == SyncOperationMode.MaterializeOnly ? baseProgress : totalCount == 0 ? 1f : (index + 1f) / totalCount,
+                                    $"{(operationMode == SyncOperationMode.MaterializeOnly ? "Converting" : "Setting up")} {GetDependencyDisplayLabel(dependency)}");
+                            },
+                            operationContext.CancellationToken);
 
                         results.Add(new ModelSyncResult(operationMode, dependency, cachedFile, importedArtifact, null));
                     },

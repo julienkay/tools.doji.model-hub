@@ -40,7 +40,8 @@ namespace Doji.AI.ModelHub.Editor
 
         public override Vector2 GetWindowSize()
         {
-            return new Vector2(380f, 262f);
+            // Room for a two-line problem under the Files row.
+            return new Vector2(380f, 292f);
         }
 
         public override void OnGUI(Rect rect)
@@ -84,6 +85,8 @@ namespace Doji.AI.ModelHub.Editor
             _filesSummary = UiKit.Text("All files");
             files.Add(_filesSummary);
             root.Add(files);
+            _problem = UiKit.Text(string.Empty, "hf-small", "am-problem");
+            root.Add(_problem);
 
             var footer = UiKit.Element("am-footer");
             footer.Add(UiKit.Button("Cancel", () => editorWindow?.Close()));
@@ -100,6 +103,7 @@ namespace Doji.AI.ModelHub.Editor
             ManifestModelEntry.TryParseModelId(_idField?.value, out var owner, out var name) ? $"{owner}/{name}" : null;
 
         private RepositoryModelFormat? _format;
+        private Label _problem;
 
         private bool IsFound =>
             _status == ManifestModelValidationStatus.Valid &&
@@ -223,10 +227,12 @@ namespace Doji.AI.ModelHub.Editor
                 _check.Add(UiKit.Text("Use the form owner/name, for example julienkay/sentis-MiDaS.", "hf-muted"));
             }
 
+            // The problem is about the file choice, so it sits under the Files row.
             var formatProblem = IsFound ? GetFormatProblem(_format, _selectedFiles.Length) : null;
-            if (formatProblem != null)
+            if (_problem != null)
             {
-                _check.Add(UiKit.Text(formatProblem, "hf-small", "am-problem"));
+                _problem.text = formatProblem ?? string.Empty;
+                UiKit.SetVisible(_problem, formatProblem != null);
             }
 
             _filesButton?.SetEnabled(IsFound);

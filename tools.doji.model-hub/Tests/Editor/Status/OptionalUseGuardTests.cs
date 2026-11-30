@@ -182,7 +182,7 @@ namespace Doji.AI.ModelHub.Editor.Tests
         {
             public List<string[]> Requested { get; } = new();
 
-            public Task<CachedSnapshot> GetOrDownloadAsync(DiscoveredModelDependency dependency, IProgress<DownloadProgress> progress, CancellationToken cancellationToken)
+            public Task<CachedSnapshot> GetOrDownloadAsync(DiscoveredModelDependency dependency, IProgress<DownloadProgress> progress, CancellationToken cancellationToken, bool conversionFollows = false)
             {
                 Requested.Add(dependency.SelectedFiles.ToArray());
                 return Task.FromResult(Snapshot(dependency));

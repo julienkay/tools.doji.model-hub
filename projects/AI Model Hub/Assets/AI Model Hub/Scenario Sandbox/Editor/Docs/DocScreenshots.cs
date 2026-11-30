@@ -6,6 +6,7 @@ using System.Reflection;
 using Doji.AI.ModelHub.Editor;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace Doji.AI.ModelHub.Sandbox.Editor
 {
@@ -60,6 +61,11 @@ namespace Doji.AI.ModelHub.Sandbox.Editor
             /// True for a window that was open before, such as the docked Inspector: the capture does not close it.
             /// </summary>
             public bool KeepOpen;
+
+            /// <summary>
+            /// Seconds to wait before the capture, and after <see cref="Prepare"/>.
+            /// </summary>
+            public double Settle = SettleSeconds;
 
             public EditorWindow Window;
         }
@@ -169,6 +175,30 @@ namespace Doji.AI.ModelHub.Sandbox.Editor
                 }
             });
 
+            // The popups, each in a plain window. The Add Model popup checks the pasted URL on Hugging Face.
+            PopupScenario("add-model-popup", () => new AddModelPopup(() => { }), root =>
+                root.Q<UnityEngine.UIElements.TextField>().value = "https://huggingface.co/julienkay/sentis-MiDaS");
+            PopupScenario("model-hub-add-cached-model", () =>
+            {
+                var repositories = CacheOverviewService.Scan().Repositories;
+                // A small model that the cache holds at a named version, so the popup can add it.
+                var repository = repositories
+                    .Where(entry => entry.Refs.Count > 0 && !entry.Files.Any(file => file.IsPartial))
+                    .OrderBy(entry => entry.Files.Sum(file => file.SizeInBytes))
+                    .First();
+                return new AddCachedModelPopup(repository, false, _ => { });
+            });
+            PopupScenario("file-picker", () => new FileSelectionPopup(
+                "julienkay/sentis-MiDaS",
+                "main",
+                new[]
+                {
+                    new ModelDependencyFileDefinition("onnx/dpt_swin2_tiny_256.onnx", true, "DPT Swin2 Tiny (157 MB)"),
+                    new ModelDependencyFileDefinition("onnx/midas_v21_small_256.onnx", false, "MiDaS v2.1 Small (63 MB)")
+                },
+                true,
+                _ => { }));
+
             EditorApplication.update -= Tick;
             EditorApplication.update += Tick;
             Debug.Log($"DocScreenshots: capturing {Pending.Count} windows to {Path.GetFullPath(OutputFolder)}");
@@ -230,6 +260,22 @@ namespace Doji.AI.ModelHub.Sandbox.Editor
                     return window;
                 },
                 Prepare = prepare == null ? null : window => prepare(window)
+            });
+        }
+
+        /// <summary>
+        /// A popup in a <see cref="DocPopupHost"/>, at the popup's own size. It waits longer than a window, because popups
+        /// read from Hugging Face after they open. <paramref name="prepare"/> runs on the popup's root, for example to
+        /// type into a field.
+        /// </summary>
+        private static void PopupScenario(string name, Func<PopupWindowContent> create, Action<UnityEngine.UIElements.VisualElement> prepare = null)
+        {
+            Pending.Enqueue(new Scenario
+            {
+                Name = name,
+                Settle = 8,
+                Open = () => DocPopupHost.Show(create()),
+                Prepare = prepare == null ? null : window => prepare(window.rootVisualElement)
             });
         }
 
@@ -300,7 +346,7 @@ namespace Doji.AI.ModelHub.Sandbox.Editor
                     return;
                 }
 
-                if (_current.Prepare != null && now - _readyAt >= SettleSeconds)
+                if (_current.Prepare != null && now - _readyAt >= _current.Settle)
                 {
                     _current.Prepare(_current.Window);
                     _current.Prepare = null;
@@ -308,7 +354,7 @@ namespace Doji.AI.ModelHub.Sandbox.Editor
                     return;
                 }
 
-                if (now - _readyAt < SettleSeconds)
+                if (now - _readyAt < _current.Settle)
                 {
                     _current.Window.Repaint();
                     return;

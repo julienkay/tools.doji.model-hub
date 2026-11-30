@@ -162,7 +162,8 @@ namespace Doji.AI.ModelHub.Editor.Tests
             public Task<CachedSnapshot> GetOrDownloadAsync(
                 DiscoveredModelDependency dependency,
                 IProgress<DownloadProgress> progress,
-                CancellationToken cancellationToken)
+                CancellationToken cancellationToken,
+                bool conversionFollows = false)
             {
                 DownloadCount++;
                 return Task.FromResult(CreateSnapshot(dependency));

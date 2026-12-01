@@ -90,7 +90,32 @@ namespace Doji.AI.ModelHub.Editor.Tests
                 CancellationToken.None));
 
             Assert.That(exception.Message, Does.Contain("gated or private"));
+            Assert.That(exception.Message, Does.Contain("no model has this id on Hugging Face any more"),
+                "A player skips the repository lookup, and the Hub answers 401 for a deleted repository too.");
             Assert.That(File.Exists(CachePaths.GetSnapshotFilePath(Repo, Commit, "model.sentis")), Is.False);
+        }
+
+        /// <summary>
+        /// Verifies a player download at a commit the Hub no longer has, for example after a force push, says so
+        /// instead of a bare 404.
+        /// </summary>
+        [Test]
+        public async Task Runtime_MissingCommit_SaysCommitIsGone()
+        {
+            const string missingCommit = "fedcba9876543210fedcba9876543210fedcba98";
+            _model.Gated = false;
+
+            var exception = await CatchAsync(() => RuntimeDownloader.EnsureFileAsync(
+                Repo,
+                "main",
+                missingCommit,
+                new RuntimeSourceFile { repoPath = "model.sentis", etag = Etag, size = 256 },
+                null,
+                CancellationToken.None));
+
+            Assert.That(exception.Message, Does.Contain($"no file 'model.sentis' in '{Repo}' at commit '{missingCommit}'"));
+            Assert.That(exception.Message, Does.Contain("no longer on Hugging Face"));
+            Assert.That(File.Exists(CachePaths.GetSnapshotFilePath(Repo, missingCommit, "model.sentis")), Is.False);
         }
 
         /// <summary>

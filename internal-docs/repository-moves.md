@@ -113,19 +113,21 @@ Files already in the cache stay `Ready`: status never asks the Hub, so a
 pinned commit keeps working offline after its repository is gone.
 
 Current behavior in players (`download` delivery): there is no revision lookup.
-The resolve URL answers `401` for a deleted repository, which becomes
-"The model is gated or private" (wrong for a deleted repository), and `404`
-for a lost commit, which becomes the downloader's generic "Download of '<url>'
-failed" error
-([RuntimeDownloader.cs:99](../tools.doji.model-hub/Runtime/Locator/RuntimeDownloader.cs:99)).
+The resolve URL answers `401` for a gated, private or deleted repository and
+`404` for a lost commit or file. `RuntimeDownloader` maps them to
+`HubAccess.PinnedFileDenied` ("gated or private, or no model has this id on
+Hugging Face any more") and `HubAccess.PinnedFileNotFound` ("no file ... at
+commit ...; the commit is no longer on Hugging Face")
+([HubAccess.cs](../tools.doji.model-hub/Runtime/Core/HubAccess.cs),
+[RuntimeDownloader.cs](../tools.doji.model-hub/Runtime/Locator/RuntimeDownloader.cs)).
+Before 2026-12-01, a deleted repository said only "gated or private", and a
+lost commit gave the downloader's generic "Download of '<url>' failed". Covered
+by `HubAccessTests.Runtime_GatedFile_SaysModelIsGatedOrPrivate` and
+`Runtime_MissingCommit_SaysCommitIsGone`.
 
 Risk: medium for shipped players with `download` delivery: they fail in the
-field, and the message names the wrong cause. The Editor case is clear.
-
-Recommendation: in a later change to `HubAccess.FileDenied`, add "or no longer
-exists on Hugging Face" for the player path, and map a `404` on a resolve URL
-to "this revision of the model is no longer on Hugging Face". Document that
-`download` delivery depends on the repository staying public at that commit.
+field when the model leaves Hugging Face. The user manual says to bundle models
+whose owners you do not control.
 
 ## 5. Owner renames and case-only renames
 

@@ -81,6 +81,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - A player build bundles the real files of a model. Before, when the Hugging Face cache stored a bundled file as a symbolic link, the build copied the link. On Windows without the symbolic link privilege, the build then failed with `A required privilege is not held by the client`. This affected `.sentis` files from the Hub, and configs, tokenizers and other data files.
 - A manifest edit that does not change a model no longer makes the manifest's models stale. Examples are other line endings from git (`core.autocrlf`), a byte order mark, formatting, or a change to another model. AI Model Hub compares only the model's repository, revision, selected files, and conversion settings.
 - Two manifests that spell one model ID with different letter case, for example after a rename on Hugging Face, must now request one revision, like two manifests with the same spelling. Before, each spelling could pin its own revision. Both used one cache folder, and a player build could bundle one revision's file in place of the other's.
+- A player download of a model that was deleted from Hugging Face said only that the model is gated or private. It now also names a deleted model, or an old id that a new model took after a move. A download at a commit that Hugging Face no longer has, for example after a force push, now says so. Before, it failed with a generic 404 download error.
 
 ## [1.0.0] - 2026-10-20
 

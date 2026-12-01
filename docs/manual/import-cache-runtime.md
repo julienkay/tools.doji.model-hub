@@ -137,6 +137,7 @@ Rules:
 - The registry stores the commit that the Editor resolved. Players download exactly that commit and do not ask Hugging Face for the latest revision.
 - **Download at runtime** for an `.onnx` file converts it on the device with `tools.doji.onnx-model-loader`.
 - Only public models can download at runtime. A build cannot contain an access token. A gated or private file fails with an `IOException` that names the model and file.
+- A runtime download needs the model to stay on Hugging Face at the pinned commit. A model that is deleted, or a commit removed by a force push, fails with an `IOException` that says so. Bundle the models whose owners you do not control.
 
 ### Pull into project
 

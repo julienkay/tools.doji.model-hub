@@ -49,7 +49,7 @@ namespace Doji.AI.ModelHub
                 file.repoPath,
                 file.etag,
                 file.size,
-                targetPath => DownloadAsync(repoId, file.repoPath, url, targetPath, file.size, progress, cancellationToken),
+                targetPath => DownloadAsync(repoId, commit, file.repoPath, url, targetPath, file.size, progress, cancellationToken),
                 null,
                 cancellationToken);
 
@@ -71,6 +71,7 @@ namespace Doji.AI.ModelHub
 
         private static async Task DownloadAsync(
             string repoId,
+            string commit,
             string repoPath,
             string url,
             string targetPath,
@@ -98,7 +99,12 @@ namespace Doji.AI.ModelHub
 
             if (HubAccess.IsDenied(request.responseCode))
             {
-                throw HubAccess.FileDenied(repoId, repoPath);
+                throw HubAccess.PinnedFileDenied(repoId, repoPath);
+            }
+
+            if (request.responseCode == 404)
+            {
+                throw HubAccess.PinnedFileNotFound(repoId, commit, repoPath);
             }
 
             if (request.result != UnityWebRequest.Result.Success)
@@ -114,7 +120,11 @@ namespace Doji.AI.ModelHub
             }
             catch (WebRequestException exception) when (HubAccess.IsDenied(exception.ResponseCode))
             {
-                throw HubAccess.FileDenied(repoId, repoPath, exception);
+                throw HubAccess.PinnedFileDenied(repoId, repoPath, exception);
+            }
+            catch (WebRequestException exception) when (exception.ResponseCode == 404)
+            {
+                throw HubAccess.PinnedFileNotFound(repoId, commit, repoPath, exception);
             }
 #endif
         }

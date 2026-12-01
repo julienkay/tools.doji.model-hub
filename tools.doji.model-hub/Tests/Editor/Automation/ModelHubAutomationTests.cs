@@ -206,16 +206,110 @@ namespace Doji.AI.ModelHub.Editor.Tests
         [Test]
         public void RemoveCache_RefusesWithoutConfirmation()
         {
-            const string commitHash = "0123456789abcdef";
-            var revisionRefPath = CachePaths.GetRevisionRefPath(Repository, "v1");
-            Directory.CreateDirectory(Path.GetDirectoryName(revisionRefPath));
-            File.WriteAllText(revisionRefPath, commitHash);
+            WriteCachedModel(Repository, "0123456789abcdef", "v1");
             UseDependencies(CreateDependency());
 
             var exception = Assert.Throws<ModelHubAutomationException>(() => ModelHubAutomation.RemoveCache(Repository, confirm: false));
 
-            Assert.That(exception.Message, Does.EndWith("Ask the user, then pass --confirm true."));
-            Assert.That(File.Exists(revisionRefPath), Is.True);
+            Assert.That(exception.Message, Does.Contain("Ask the user, then confirm with --confirm true"));
+            Assert.That(File.Exists(CachePaths.GetRevisionRefPath(Repository, "v1")), Is.True);
+        }
+
+        /// <summary>
+        /// Verifies cache removal deletes a model that no manifest of the project declares, with all its revisions and
+        /// its index, and keeps its converted models.
+        /// </summary>
+        [Test]
+        public void RemoveCache_RemovesUndeclaredModelWithAllRevisions()
+        {
+            const string repository = "doji/undeclared-model";
+            WriteCachedModel(repository, "aaaa1111", "main");
+            WriteCachedModel(repository, "bbbb2222", "v2");
+            var indexPath = CachePaths.GetSnapshotMetadataPath(repository, "aaaa1111");
+            Directory.CreateDirectory(Path.GetDirectoryName(indexPath));
+            File.WriteAllText(indexPath, "{}");
+            var convertedPath = WriteConvertedModel(repository, "etag-aaaa1111");
+            UseDependencies(CreateDependency());
+
+            var result = ModelHubAutomation.RemoveCache(repository, confirm: true);
+
+            Assert.That(Directory.Exists(CachePaths.GetRepositoryRoot(repository)), Is.False);
+            Assert.That(File.Exists(indexPath), Is.False);
+            Assert.That(result.RemovedRevisions, Is.EquivalentTo(new[] { "main", "v2" }));
+            Assert.That(result.RemovedConvertedModels, Is.EqualTo(0));
+            Assert.That(File.Exists(convertedPath), Is.True);
+        }
+
+        /// <summary>
+        /// Verifies --converted also deletes the model's converted Sentis files and records, and leaves other models'
+        /// converted files alone.
+        /// </summary>
+        [Test]
+        public void RemoveCache_WithConvertedDeletesConvertedModels()
+        {
+            WriteCachedModel(Repository, "cccc3333", "main");
+            var convertedPath = WriteConvertedModel(Repository, "etag-cccc3333");
+            var otherConvertedPath = WriteConvertedModel("doji/other-model", "etag-other");
+
+            var result = ModelHubAutomation.RemoveCache(Repository, confirm: true, converted: true);
+
+            Assert.That(result.RemovedConvertedModels, Is.EqualTo(1));
+            Assert.That(File.Exists(convertedPath), Is.False);
+            Assert.That(File.Exists(Path.ChangeExtension(convertedPath, ".json")), Is.False);
+            Assert.That(File.Exists(otherConvertedPath), Is.True);
+        }
+
+        /// <summary>
+        /// Verifies --converted removes converted models even when the downloaded files are already gone.
+        /// </summary>
+        [Test]
+        public void RemoveCache_WithConvertedWorksWhenOnlyConvertedModelsRemain()
+        {
+            var convertedPath = WriteConvertedModel(Repository, "etag-dddd4444");
+
+            var result = ModelHubAutomation.RemoveCache(Repository, confirm: true, converted: true);
+
+            Assert.That(result.RemovedConvertedModels, Is.EqualTo(1));
+            Assert.That(File.Exists(convertedPath), Is.False);
+        }
+
+        /// <summary>
+        /// Verifies cache removal says so when the model is not in the cache.
+        /// </summary>
+        [Test]
+        public void RemoveCache_RefusesModelNotInCache()
+        {
+            var exception = Assert.Throws<ModelHubAutomationException>(() => ModelHubAutomation.RemoveCache("doji/missing-model", confirm: true));
+
+            Assert.That(exception.Message, Is.EqualTo("Model 'doji/missing-model' is not in the cache on this machine."));
+        }
+
+        private static void WriteCachedModel(string repository, string commitHash, string revision)
+        {
+            var refPath = CachePaths.GetRevisionRefPath(repository, revision);
+            Directory.CreateDirectory(Path.GetDirectoryName(refPath));
+            File.WriteAllText(refPath, commitHash);
+            var blobPath = Path.Combine(CachePaths.GetBlobsRoot(repository), "etag-" + commitHash);
+            Directory.CreateDirectory(Path.GetDirectoryName(blobPath));
+            File.WriteAllText(blobPath, commitHash);
+            var snapshotFile = CachePaths.GetSnapshotFilePath(repository, commitHash, "config.json");
+            Directory.CreateDirectory(Path.GetDirectoryName(snapshotFile));
+            File.WriteAllText(snapshotFile, commitHash);
+        }
+
+        private static string WriteConvertedModel(string repository, string sourceEtag)
+        {
+            var key = ConvertedModelStore.ComputeKey(sourceEtag, "test-converter", "test-recipe");
+            var modelPath = ConvertedModelStore.GetModelPath(repository, key);
+            Directory.CreateDirectory(Path.GetDirectoryName(modelPath));
+            File.WriteAllText(modelPath, "sentis");
+            File.WriteAllText(ConvertedModelStore.GetRecordPath(repository, key), UnityEngine.JsonUtility.ToJson(new ConvertedModelRecord
+            {
+                repository = repository,
+                repoPath = "onnx/model.onnx",
+                sourceEtag = sourceEtag
+            }));
+            return modelPath;
         }
 
         /// <summary>

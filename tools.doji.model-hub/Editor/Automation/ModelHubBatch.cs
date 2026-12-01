@@ -93,6 +93,28 @@ namespace Doji.AI.ModelHub.Editor
         }
 
         /// <summary>
+        /// Deletes one model from the shared cache, like <c>model_hub_remove_cache</c>, and exits with 0. Arguments:
+        /// <c>-modelHubRepo &lt;id&gt;</c>, <c>-modelHubConfirm true</c> (required, given only with the user's consent),
+        /// <c>-modelHubConverted true</c> (also deletes the converted Sentis files), and <c>-modelHubOutput &lt;path&gt;</c>.
+        /// It runs at once, so <c>-quit</c> is fine.
+        /// </summary>
+        public static async void RemoveCache()
+        {
+            var args = Environment.GetCommandLineArgs();
+            await RunAsync(args, () => Task.FromResult<(object, int)>((
+                ModelHubAutomation.RemoveCache(
+                    GetArgument(args, "-modelHubRepo"),
+                    IsTrue(GetArgument(args, "-modelHubConfirm")),
+                    IsTrue(GetArgument(args, "-modelHubConverted"))),
+                Success)));
+        }
+
+        private static bool IsTrue(string value)
+        {
+            return string.Equals(value, "true", StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
         /// 0 when the sync succeeded, or started nothing because every model is ready or not enabled; 1 otherwise.
         /// </summary>
         internal static int GetExitCode(AutomationSyncStartResult result)

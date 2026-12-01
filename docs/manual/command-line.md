@@ -16,7 +16,7 @@ The commands do what the Model Hub buttons do. They never open a dialog: each co
 | `model_hub_set_file --repo <id> --path <path> --quantization none\|float16\|uint8` | Sets the quantization of an ONNX file, like the **Files** tab. It does not start a download: run `model_hub_sync` afterwards. |
 | `model_hub_cache_info` | Shows the download cache and the folder of converted models in use, what set each (`editor_setting`, `HF_HUB_CACHE`, `HF_HOME`, `DOJI_MODEL_HUB_DATA_ROOT`, or `default`), the free space on their drives, and environment variables that changed after Unity started. |
 | `model_hub_cancel` | Cancels the running sync. Files that finished downloading stay in the cache. |
-| `model_hub_remove_cache --repo <id> --confirm true` | Deletes one model's downloaded files from the cache on this machine, like **Remove from Cache**. |
+| `model_hub_remove_cache --repo <id> --confirm true [--converted true]` | Deletes one model from the cache on this machine, with all its versions, like **Remove from Cache** in the Disk Usage window. The model does not need to be declared by the project. Converted models stay usable. With `--converted true`, the model's converted Sentis files are deleted too, so the next sync downloads and converts from scratch. |
 
 `--repo` takes the Hugging Face model id exactly as the manifest writes it, for example `owner/model`. Ids are case-sensitive here; a wrong case gets a hint with the declared id.
 
@@ -89,6 +89,7 @@ Unity -batchmode -quit -projectPath path/to/Project -executeMethod Doji.AI.Model
 | `Doji.AI.ModelHub.Editor.ModelHubBatch.Status` | Like `model_hub_status`. |
 | `Doji.AI.ModelHub.Editor.ModelHubBatch.Add` | Like `model_hub_add`: adds an optional model, or with `-modelHubPath <file>` one optional file, to the project manifest. It does not download: run `Sync` afterwards. It ends at once, so `-quit` is fine. |
 | `Doji.AI.ModelHub.Editor.ModelHubBatch.Remove` | Like `model_hub_remove`. Takes the arguments of `Add`. |
+| `Doji.AI.ModelHub.Editor.ModelHubBatch.RemoveCache` | Like `model_hub_remove_cache`: `-modelHubRepo <id> -modelHubConfirm true`, and `-modelHubConverted true` to delete the converted Sentis files too. It ends at once, so `-quit` is fine. |
 
 Arguments: `-modelHubRepo <id>` for one model, `-modelHubMode full|download` (`Sync` only), and `-modelHubOutput <path>` to write the JSON result to a file. The result is also in the Editor log. The exit code is `0` when the sync succeeded or every model the project uses is ready, `1` when a model failed or is not ready, and `2` for an invalid argument or an error.
 
@@ -96,7 +97,7 @@ Arguments: `-modelHubRepo <id>` for one model, `-modelHubMode full|download` (`S
 
 Some steps should not happen without a person's decision. The commands refuse them and say how to proceed:
 
-- `model_hub_remove_cache` deletes files that other projects on this machine may use. Without `--confirm true` it changes nothing.
+- `model_hub_remove_cache` and `ModelHubBatch.RemoveCache` delete files that other projects on this machine may use. Without `--confirm true` (`-modelHubConfirm true` in batch mode) they change nothing.
 - Optional models and files are often large. Add them only when the project needs them.
 
 Model licenses are shown, never accepted: `model_hub_status` lists the license each model card declares, when the cache has the model card. AI Model Hub downloads public models only and sends no Hugging Face token, so there is no license prompt to answer.

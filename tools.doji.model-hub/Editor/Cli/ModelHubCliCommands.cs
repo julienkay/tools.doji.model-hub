@@ -104,13 +104,14 @@ namespace Doji.AI.ModelHub.Editor.Cli
         }
 
         [CliCommand("model_hub_remove_cache",
-            "AI Model Hub: delete one model's downloaded files from the shared cache on this machine. Other projects that use the model must download it again. Needs --confirm true, given only with the user's consent.",
+            "AI Model Hub: delete one model from the shared cache on this machine, with all its revisions, whether or not this project declares it. --converted true also deletes its converted Sentis files, for a fresh download and conversion. Other projects that use the model must download it again. Needs --confirm true, given only with the user's consent.",
             Tags = new[] { Tag })]
         public static object RemoveCache(
             [CliArg("repo", "The model's repository id.", Required = true)] string repo,
-            [CliArg("confirm", "true to delete. Without it the command refuses and changes nothing.")] bool confirm = false)
+            [CliArg("confirm", "true to delete. Without it the command refuses and changes nothing.")] bool confirm = false,
+            [CliArg("converted", "true to also delete the model's converted Sentis files.")] bool converted = false)
         {
-            return ModelHubAutomation.RemoveCache(repo, confirm);
+            return ModelHubAutomation.RemoveCache(repo, confirm, converted);
         }
 
         private static async Task<object> WaitAsync(string repo, string mode)

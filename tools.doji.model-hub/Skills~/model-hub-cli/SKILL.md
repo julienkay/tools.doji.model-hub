@@ -66,7 +66,7 @@ when they decide. If a command refuses and names a flag such as `--confirm true`
 | `model_hub_list [--files true]` | What is on disk: `downloaded[]` (repository, folder, refs, commits, fileCount, bytes, and `files[]` with `files true`) and `converted[]` (repository, key, path, bytes, repoPath, converterId, createdAtUtc, convertedWeightBytes, hasRecord), plus `cacheRoot`, `dataRoot`, and totals. Reads folders only. |
 | `model_hub_cache_info` | The download cache (`hubCache`) and the converted-models folder (`dataRoot`): `path`, `source` (`editor_setting`, `HF_HUB_CACHE`, `HF_HOME`, `DOJI_MODEL_HUB_DATA_ROOT`, or `default`), `drive`, `freeBytes`. `staleVariables` and `warning` list variables that changed after Unity started. |
 | `model_hub_cancel` | Stop the running sync. Finished files stay. |
-| `model_hub_remove_cache --repo <id> --confirm true` | Delete one model from the shared cache. |
+| `model_hub_remove_cache --repo <id> --confirm true [--converted true]` | Delete one model from the shared cache, with all its versions, declared by the project or not. `--converted true` also deletes its converted Sentis files: use it to test a fresh download and conversion. Batch mode: `-executeMethod Doji.AI.ModelHub.Editor.ModelHubBatch.RemoveCache -modelHubRepo <id> -modelHubConfirm true [-modelHubConverted true]`. |
 
 Without `com.unity.pipeline`, run `Unity -batchmode -projectPath <p> -executeMethod
 Doji.AI.ModelHub.Editor.ModelHubBatch.Sync` (or `.Status`) without `-quit`

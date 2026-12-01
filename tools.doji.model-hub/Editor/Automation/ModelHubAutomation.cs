@@ -394,11 +394,13 @@ namespace Doji.AI.ModelHub.Editor
         }
 
         /// <summary>
-        /// Removes one model's downloaded files from the shared cache on this machine. The project's import records
-        /// stay. Other projects on this machine that use the model must download it again, so the call needs
-        /// <paramref name="confirm"/>.
+        /// Removes one model from the shared cache on this machine, with all its revisions and partial downloads, like
+        /// Remove from Cache in the Disk Usage window. The model does not need to be declared by this project. With
+        /// <paramref name="converted"/>, also deletes the model's converted Sentis files, so the next sync downloads and
+        /// converts from scratch. The project's import records stay. Other projects on this machine that use the model
+        /// must download it again, so the call needs <paramref name="confirm"/>.
         /// </summary>
-        public static AutomationRemoveCacheResult RemoveCache(string repository, bool confirm)
+        public static AutomationRemoveCacheResult RemoveCache(string repository, bool confirm, bool converted = false)
         {
             repository = NormalizeRepository(repository);
             if (string.IsNullOrWhiteSpace(repository))
@@ -406,20 +408,13 @@ namespace Doji.AI.ModelHub.Editor
                 throw new ModelHubAutomationException("Pass --repo with the model's repository id.");
             }
 
-            var statusReport = CreateStatusReport();
-            RequireKnownRepository(statusReport, repository);
-            var items = new ModelHubService().BuildReport(statusReport).Items
-                .Where(item => string.Equals(item.Repository, repository, StringComparison.Ordinal))
-                .ToArray();
-            if (items.Length == 0)
+            var entry = FindCachedRepository(repository);
+            var convertedCount = converted ? CountConvertedModels(repository) : 0;
+            if (entry == null && convertedCount == 0)
             {
-                throw new ModelHubAutomationException($"Model '{repository}' has no cache entry to remove.");
-            }
-
-            if (items.Any(item => item.HasRevisionConflict))
-            {
-                throw new ModelHubAutomationException(
-                    $"Model '{repository}' is requested at more than one revision. Resolve the manifests to one revision first.");
+                throw new ModelHubAutomationException(converted
+                    ? $"Model '{repository}' is not in the cache on this machine and has no converted models."
+                    : $"Model '{repository}' is not in the cache on this machine.");
             }
 
             if (BackgroundSyncManager.IsRunning)
@@ -431,13 +426,24 @@ namespace Doji.AI.ModelHub.Editor
             {
                 throw new ModelHubAutomationException(
                     $"Removing '{repository}' deletes its downloaded files from the shared cache, also for other projects on this machine. " +
-                    "Ask the user, then pass --confirm true.");
+                    "Ask the user, then confirm with --confirm true (-modelHubConfirm true in batch mode).");
             }
 
-            foreach (var item in items)
+            if (entry != null)
             {
-                EditorOperations.RemoveRawCache(item);
+                try
+                {
+                    CacheOverviewService.RemoveRepository(entry);
+                }
+                catch (System.IO.IOException exception)
+                {
+                    throw new ModelHubAutomationException(exception.Message);
+                }
             }
+
+            var convertedRemoved = converted
+                ? HubStorage.DeleteConvertedModels(model => IsConvertedFrom(model, repository))
+                : 0;
 
             EditorRuntimeCatalog.Invalidate();
             ModelHubWindow.RefreshOpenWindows();
@@ -445,10 +451,40 @@ namespace Doji.AI.ModelHub.Editor
             BackgroundSyncManager.NotifyStateChanged();
             return new AutomationRemoveCacheResult
             {
-                Repository = repository,
-                RemovedRevisions = items.Select(item => item.RequestedRevision).ToArray(),
-                Message = "Removed the model's files from the shared cache. The project's import records stay."
+                Repository = entry?.Repository ?? repository,
+                RemovedRevisions = entry?.Refs.ToArray() ?? Array.Empty<string>(),
+                RemovedConvertedModels = convertedRemoved,
+                Message = converted
+                    ? "Removed the model and its converted models from this machine. The project's import records stay."
+                    : "Removed the model's files from the shared cache. Converted models stay usable; pass --converted true to delete them too. The project's import records stay."
             };
+        }
+
+        private static CacheRepositoryEntry FindCachedRepository(string repository)
+        {
+            var models = CacheOverviewService.Scan().Repositories.Where(entry => entry.IsModel).ToArray();
+            return models.FirstOrDefault(entry => string.Equals(entry.Repository, repository, StringComparison.Ordinal))
+                ?? models.FirstOrDefault(entry => IsSameRepository(entry.Repository, repository));
+        }
+
+        private static int CountConvertedModels(string repository)
+        {
+            return HubStorage.GetConvertedModels().Count(model => IsConvertedFrom(model, repository));
+        }
+
+        private static bool IsSameRepository(string a, string b)
+        {
+            return string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// Whether a converted model was made from <paramref name="repository"/>: it lies in that model's converted
+        /// folder, which also holds files whose record is missing.
+        /// </summary>
+        private static bool IsConvertedFrom(ConvertedModelInfo model, string repository)
+        {
+            var folder = System.IO.Path.GetFullPath(ConvertedModelStore.GetRepositoryFolder(repository));
+            return string.Equals(System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(model.ModelPath)), folder, StringComparison.OrdinalIgnoreCase);
         }
 
         private static IEnumerable<string> SetEnabled(IReadOnlyList<DiscoveredModelDependency> dependencies, string path, bool isEnabled)

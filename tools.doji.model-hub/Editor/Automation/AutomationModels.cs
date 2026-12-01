@@ -292,6 +292,7 @@ namespace Doji.AI.ModelHub.Editor
     {
         [JsonProperty("repository")] public string Repository { get; set; }
         [JsonProperty("removedRevisions")] public string[] RemovedRevisions { get; set; } = Array.Empty<string>();
+        [JsonProperty("removedConvertedModels")] public int RemovedConvertedModels { get; set; }
         [JsonProperty("message")] public string Message { get; set; }
     }
 

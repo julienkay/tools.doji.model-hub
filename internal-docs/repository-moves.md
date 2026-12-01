@@ -151,18 +151,22 @@ entry could load the other revision's file. The rule now groups ids without
 case; covered by
 `StatusServiceTests.BuildStatusReport_ReturnsFailedWhenIdsThatDifferOnlyInCaseRequestDifferentRevisions`.
 
-Remaining case-sensitive comparisons of repository ids (minor, not fixed):
+Rules for letter case of ids, after this review:
 
-- `EditorRuntimeCatalog.DescribeDeclared`
-  ([EditorRuntimeCatalog.cs:41](../tools.doji.model-hub/Editor/Build/EditorRuntimeCatalog.cs:41)):
-  a load request spelled differently from a manifest that is not set up yet
-  gets "add a manifest entry" instead of "sync it". The load itself matches
-  without case.
-- Conversion overrides in Project Settings match the id with case
-  ([ProjectSettings.cs:93](../tools.doji.model-hub/Editor/UI/ProjectSettings.cs:93)),
-  delivery overrides without
-  ([ProjectSettings.cs:114](../tools.doji.model-hub/Editor/UI/ProjectSettings.cs:114)).
-  After a respelling, the conversion override stops applying.
+- Ignore case wherever an id selects state that both spellings share: the
+  cache folder, the one-revision rule, model loads (player registry and the
+  Editor's not-set-up message, `EditorRuntimeCatalog.DescribeDeclared`),
+  delivery and conversion overrides in Project Settings, and manifest
+  conversion defaults (`ProjectModelRecipeSource.GetManifestDefault`). The last
+  three matched with case before, so a respelled manifest lost its conversion
+  settings, and a load in other case got "add a manifest entry" instead of
+  "sync it". Covered by `MissingModelMessageTests`,
+  `ProjectImportServiceTests.ProjectSettings_ConversionOverride_IgnoresLetterCaseOfTheId`
+  and `ProjectModelRecipeSource_ManifestDefaultIgnoresLetterCaseOfTheId`.
+- Keep case where an id is shown or typed: Model Hub lists each spelling as
+  its own row, and the `model_hub_*` commands refuse a `--repo` in other case
+  with "Did you mean '<id>'?" (`ModelHubAutomationTests.GetStatus_RefusesUnknownRepository`),
+  so output always names the manifest's spelling.
 
 ## 6. Places that assume an id never changes
 

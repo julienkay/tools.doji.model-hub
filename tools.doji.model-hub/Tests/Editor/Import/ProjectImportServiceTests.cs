@@ -395,6 +395,21 @@ namespace Doji.AI.ModelHub.Editor.Tests
             Assert.That(source.GetEffectiveRecipe("doji/test-model", "other.onnx").SourceLabel, Is.EqualTo("Built-in Default"));
         }
 
+        /// <summary>
+        /// Verifies a manifest's conversion applies to every spelling of the id. Spellings that differ only in case
+        /// share one cache folder and one converted-model folder, so they must share one recipe too.
+        /// </summary>
+        [Test]
+        public void ProjectModelRecipeSource_ManifestDefaultIgnoresLetterCaseOfTheId()
+        {
+            var source = new ProjectModelRecipeSource(new[] { CreateManifestDependency("com.example.a", "model.onnx", "float16") });
+
+            var recipe = source.GetEffectiveRecipe("Doji/Test-Model", "model.onnx");
+
+            Assert.That(recipe.Recipe.QuantizationMode, Is.EqualTo("float16"));
+            Assert.That(recipe.SourceLabel, Is.EqualTo("Manifest: com.example.a"));
+        }
+
         [Test]
         public void ProjectModelRecipeSource_UsesBuiltInDefaultWhenManifestsDisagree()
         {
@@ -472,6 +487,22 @@ namespace Doji.AI.ModelHub.Editor.Tests
             Assert.That(stored.StaticInputShapeOverrides, Has.Length.EqualTo(1));
             Assert.That(stored.StaticInputShapeOverrides[0].InputName, Is.EqualTo("input_ids"));
             Assert.That(stored.StaticInputShapeOverrides[0].Dimensions, Is.EqualTo(new[] { 1, 128 }));
+        }
+
+        /// <summary>
+        /// Verifies a conversion override applies to every spelling of the id, like the delivery override: Hub ids
+        /// ignore case, so a manifest that changes only the letter case keeps the project's settings.
+        /// </summary>
+        [Test]
+        public void ProjectSettings_ConversionOverride_IgnoresLetterCaseOfTheId()
+        {
+            ProjectSettings.instance.SetConversionOverride("doji/test-model", "model.onnx", new OnnxConversionRecipe { QuantizationMode = "uint8" });
+
+            Assert.That(ProjectSettings.instance.GetConversionOverride("Doji/Test-Model", "model.onnx")?.QuantizationMode, Is.EqualTo("uint8"));
+
+            ProjectSettings.instance.SetConversionOverride("Doji/Test-Model", "model.onnx", null);
+
+            Assert.That(ProjectSettings.instance.GetConversionOverride("doji/test-model", "model.onnx"), Is.Null);
         }
 
         /// <summary>

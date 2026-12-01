@@ -83,6 +83,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Two manifests that spell one model ID with different letter case, for example after a rename on Hugging Face, must now request one revision, like two manifests with the same spelling. Before, each spelling could pin its own revision. Both used one cache folder, and a player build could bundle one revision's file in place of the other's.
 - A player download of a model that was deleted from Hugging Face said only that the model is gated or private. It now also names a deleted model, or an old id that a new model took after a move. A download at a commit that Hugging Face no longer has, for example after a force push, now says so. Before, it failed with a generic 404 download error.
 - A model that a manifest pins to a commit hash showed as not downloaded when Python (`huggingface_hub`) had downloaded it, because `huggingface_hub` writes no ref file for a commit hash. AI Model Hub now finds the snapshot of that commit without a ref, like `huggingface_hub`.
+- Conversion settings from Project Settings or from a manifest applied only to the exact letter case of the model ID. A manifest that changed only the case of the ID lost them. They now apply to every spelling, like delivery settings. In the Editor, a load that spells the ID in other case of a model that is not set up yet now says to sync it, instead of to add it to a manifest.
 
 ## [1.0.0] - 2026-10-20
 

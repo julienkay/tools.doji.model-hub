@@ -90,7 +90,7 @@ namespace Doji.AI.ModelHub.Editor
         private ConversionOverride FindConversionOverride(string repository, string repoPath)
         {
             return _conversionOverrides?.FirstOrDefault(item =>
-                string.Equals(item?.repository, repository, StringComparison.Ordinal) &&
+                string.Equals(item?.repository, repository, StringComparison.OrdinalIgnoreCase) &&
                 string.Equals(item?.repoPath, repoPath, StringComparison.Ordinal));
         }
 

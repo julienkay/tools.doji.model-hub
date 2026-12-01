@@ -38,7 +38,7 @@ namespace Doji.AI.ModelHub.Editor
         {
             var status = (report?.DependencyStatuses ?? Array.Empty<DependencyStatus>())
                 .Where(item => !item.IsNotEnabled &&
-                               string.Equals(item.Dependency.Repository, request.RepoId, StringComparison.Ordinal) &&
+                               string.Equals(item.Dependency.Repository, request.RepoId, StringComparison.OrdinalIgnoreCase) &&
                                (request.PackageId == null || string.Equals(item.Dependency.PackageId, request.PackageId, StringComparison.Ordinal)) &&
                                (item.Dependency.FileEntries.Count == 0 || request.RepoPaths.All(path => item.Dependency.SelectedFiles.Contains(path))))
                 .FirstOrDefault(item => item.NeedsAttention);

@@ -70,7 +70,7 @@ namespace Doji.AI.ModelHub.Editor
         {
             var normalizedPath = ModelDependencyDefinition.NormalizeRepoPath(repoPath);
             var defaults = (_dependencies ?? DiscoveredDependencyCache.Dependencies)
-                .Where(dependency => string.Equals(dependency?.Repository, repository, StringComparison.Ordinal))
+                .Where(dependency => string.Equals(dependency?.Repository, repository, StringComparison.OrdinalIgnoreCase))
                 .SelectMany(dependency => dependency.FileEntries
                     .Where(file => file.Conversion != null && string.Equals(file.Path, normalizedPath, StringComparison.Ordinal))
                     .Select(file => (

@@ -28,6 +28,20 @@ namespace Doji.AI.ModelHub.Editor.Tests
         }
 
         /// <summary>
+        /// Verifies a load that spells the id with other letter case finds the declared model, as the load itself does:
+        /// Hub ids ignore case.
+        /// </summary>
+        [Test]
+        public void DescribeDeclared_IdInOtherLetterCase_NamesTheSync()
+        {
+            var report = Report(Status(DependencyState.Missing, DependencyReasonCode.RawCacheRevisionRefMissing));
+
+            var message = EditorRuntimeCatalog.DescribeDeclared(report, HubRequest.Files("Doji/Test-Model", "model.safetensors"));
+
+            Assert.That(message, Does.Contain("it is not downloaded yet"));
+        }
+
+        /// <summary>
         /// Verifies a declared model that is downloaded but has no import record says it is not set up.
         /// </summary>
         [Test]

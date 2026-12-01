@@ -13,6 +13,7 @@ exception is the roadmap, which lists features the package does not have yet.
 | [import-and-generated-assets.md](import-and-generated-assets.md) | Model formats, the converted store, import records, stale detection, pulled copies |
 | [per-file-conversion-recipes.md](per-file-conversion-recipes.md) | Per-file input shapes and conversion settings, project overrides |
 | [runtime-loading.md](runtime-loading.md) | Registry, build step, delivery modes, platform loading, runtime downloads and ONNX conversion |
+| [repository-moves.md](repository-moves.md) | Behavior when a Hugging Face repository is moved, renamed, deleted, or loses a revision |
 | [editor-model-hub-ui.md](editor-model-hub-ui.md) | Model Hub window, Project Settings, Inspectors, states and actions |
 | [command-line-automation.md](command-line-automation.md) | Unity CLI commands, the automation layer, sync plan and run record |
 | [visual-scenario-sandbox.md](visual-scenario-sandbox.md) | Scenario fixtures for checking Model Hub UI states |

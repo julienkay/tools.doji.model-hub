@@ -280,11 +280,12 @@ namespace Doji.AI.ModelHub.Editor
         public static IReadOnlyDictionary<string, RepositoryRevisionConflict> Detect(
             IReadOnlyList<DiscoveredModelDependency> dependencies)
         {
-            var conflicts = new Dictionary<string, RepositoryRevisionConflict>(StringComparer.Ordinal);
+            // Hub ids ignore letter case, and case variants share one cache folder, so they are one repository here.
+            var conflicts = new Dictionary<string, RepositoryRevisionConflict>(StringComparer.OrdinalIgnoreCase);
             // An optional model that the project did not enable is never resolved, so its revision cannot conflict.
             foreach (var repositoryGroup in (dependencies ?? Array.Empty<DiscoveredModelDependency>())
                          .Where(dependency => dependency != null && dependency.IsEnabled)
-                         .GroupBy(dependency => dependency.Repository, StringComparer.Ordinal))
+                         .GroupBy(dependency => dependency.Repository, StringComparer.OrdinalIgnoreCase))
             {
                 var requestedRevisions = repositoryGroup
                     .Select(dependency => dependency.Revision)

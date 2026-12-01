@@ -278,6 +278,24 @@ namespace Doji.AI.ModelHub.Editor.Tests
             Assert.That(report.DependencyStatuses[0].MaintainerMessage, Does.Contain("refs/tags/v1"));
         }
 
+        /// <summary>
+        /// Verifies ids that differ only in letter case are one repository for the one-revision rule: the Hub matches
+        /// ids without case, and both spellings share one cache folder. A case-only rename on the Hub leaves packages
+        /// with both spellings.
+        /// </summary>
+        [Test]
+        public void BuildStatusReport_ReturnsFailedWhenIdsThatDifferOnlyInCaseRequestDifferentRevisions()
+        {
+            var oldSpelling = CreateDependency(packageId: "tools.doji.old", revision: "main", repository: "doji/test-model");
+            var newSpelling = CreateDependency(packageId: "tools.doji.new", revision: "refs/tags/v1", repository: "Doji/Test-Model");
+
+            var report = BuildStatusReport(oldSpelling, newSpelling);
+
+            Assert.That(report.FailedCount, Is.EqualTo(2));
+            Assert.That(report.DependencyStatuses.Select(status => status.ReasonCode),
+                Is.All.EqualTo(DependencyReasonCode.RevisionConflict));
+        }
+
         [Test]
         public void BuildStatusReport_ReturnsReadyWhenRawCacheWasRemovedButImportedFilesRemain()
         {

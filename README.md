@@ -40,6 +40,8 @@ The model is now in the project's manifest. Commit it, and teammates and builds 
 
 A package lists its models in `model-hub-manifest.json`. A project that installs the package gets one prompt to download them all. See [For Package Maintainers](docs/manual/getting-started-package-maintainers.md).
 
+[Diffusers](https://github.com/julienkay/tools.doji.diffusers), [Transformers](https://github.com/julienkay/tools.doji.transformers), [MiDaS](https://github.com/julienkay/tools.doji.midas) and [MobileSAM](https://github.com/julienkay/tools.doji.mobilesam) get their models through AI Model Hub.
+
 ## Where models go
 
 - Downloads go to the Hugging Face cache, shared by all projects on the machine and by Python tools.

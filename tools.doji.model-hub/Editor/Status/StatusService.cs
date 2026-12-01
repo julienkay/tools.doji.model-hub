@@ -91,7 +91,8 @@ namespace Doji.AI.ModelHub.Editor
                     bindingMetadataAssetPath);
             }
 
-            if (!File.Exists(revisionRefPath))
+            // A commit hash needs no ref when its snapshot exists: Python writes none for it.
+            if (!File.Exists(revisionRefPath) && CachePaths.GetCachedCommit(dependency.Repository, dependency.Revision) == null)
             {
                 if (TryBuildImportedOnlyStatus(
                     dependency,
@@ -118,7 +119,7 @@ namespace Doji.AI.ModelHub.Editor
             string resolvedCommitHash;
             try
             {
-                resolvedCommitHash = File.ReadAllText(revisionRefPath).Trim();
+                resolvedCommitHash = CachePaths.GetCachedCommit(dependency.Repository, dependency.Revision);
             }
             catch (Exception exception)
             {

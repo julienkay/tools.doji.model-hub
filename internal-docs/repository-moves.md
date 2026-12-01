@@ -189,15 +189,12 @@ package release: change the manifest, every `LoadModelAsync` id and every
 serialized reference in one commit, and say in the changelog that project
 overrides for the model must be set again.
 
-## Unrelated observation
+## Related fix: pinned commits without a ref
 
-When the manifest pins a commit hash, the Editor sync writes a ref file named
-after the commit, `refs/<sha>`
-([RawCacheService.cs:362](../tools.doji.model-hub/Editor/Cache/RawCacheService.cs:362)).
-`huggingface_hub` writes a ref only when the revision differs from the commit
-(`_cache_commit_hash_for_specific_revision`), so `hf cache scan` lists the hash
-as a ref, and a snapshot that Python downloaded at a pinned commit has no such
-ref. Status reads the ref
-([StatusService.cs:40](../tools.doji.model-hub/Editor/Status/StatusService.cs:40)),
-so it may report such a Python snapshot as not downloaded. Not checked further
-and not changed here; it is not related to moves.
+Found during this review, not caused by moves. `huggingface_hub` writes no
+`refs/<commit>` file for a commit-hash revision. Status and the import read
+only the ref, so a snapshot that Python downloaded at a pinned commit showed
+as "Not downloaded". `CachePaths.GetCachedCommit` now falls back to
+`snapshots/<commit>` for a full commit hash, like `try_to_load_from_cache`.
+The Editor sync still writes `refs/<commit>` on purpose; see
+[download-and-cache.md](download-and-cache.md).

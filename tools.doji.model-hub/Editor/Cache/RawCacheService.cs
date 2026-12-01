@@ -222,14 +222,13 @@ namespace Doji.AI.ModelHub.Editor
 
         public CachedSnapshot GetCachedOrThrow(DiscoveredModelDependency dependency)
         {
-            var revisionRefPath = CachePaths.GetRevisionRefPath(dependency.Repository, dependency.Revision);
-            if (!File.Exists(revisionRefPath))
+            var resolvedCommitHash = CachePaths.GetCachedCommit(dependency.Repository, dependency.Revision);
+            if (resolvedCommitHash == null)
             {
                 throw new InvalidOperationException(
                     $"'{dependency.Repository}' at '{dependency.Revision}' is not downloaded. Download it first.");
             }
 
-            var resolvedCommitHash = File.ReadAllText(revisionRefPath).Trim();
             if (string.IsNullOrWhiteSpace(resolvedCommitHash))
             {
                 throw new InvalidOperationException(

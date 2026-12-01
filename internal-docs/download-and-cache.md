@@ -91,6 +91,8 @@ Project-local remote inventory metadata may also exist before any download. That
 Current implementation notes:
 
 - the index entry still stores the requested revision; ref files are authoritative for revision-to-commit mapping, and `ReadSnapshot` ignores the stored revision
+- `CachePaths.GetCachedCommit` maps a revision to its cached commit, like `try_to_load_from_cache`: the ref file when there is one, else a full commit hash names `snapshots/<commit>` directly. `huggingface_hub` writes no ref for a commit hash, so a snapshot Python downloaded at a pinned commit counts as downloaded
+- the Editor sync still writes `refs/<commit>` for a commit-hash revision, unlike `huggingface_hub`. Remove from Cache keeps a snapshot while any ref points at its commit, so this ref keeps a pinned snapshot from being deleted with another revision's ref. `scan_cache_dir` lists it as a ref of that revision, which is harmless. Players write no such ref (`RuntimeDownloader.WriteRefIfMissing`)
 - index entries describe one `repository + resolved commit`, not owner dependency scope
 
 The download cache and the converted store have separate lifecycles. If a user removes cache from Model Hub, AI Model Hub deletes the revision ref, and deletes the snapshot and its index entry only when no other ref still points at that commit. Converted models stay valid after cache removal. A `.sentis` dependency uses the cached file itself, so removing the cache makes it need a download again.

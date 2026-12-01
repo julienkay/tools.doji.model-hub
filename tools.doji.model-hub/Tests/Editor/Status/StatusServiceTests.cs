@@ -82,6 +82,44 @@ namespace Doji.AI.ModelHub.Editor.Tests
         }
 
         /// <summary>
+        /// Verifies a snapshot that Python downloaded at a pinned commit counts as downloaded. <c>huggingface_hub</c>
+        /// writes no <c>refs/&lt;commit&gt;</c> file for a commit hash, and AI Model Hub writes no index entry for it.
+        /// </summary>
+        [Test]
+        public void BuildStatusReport_FindsSnapshotOfPinnedCommitWithoutRef()
+        {
+            const string commit = "0123456789abcdef0123456789abcdef01234567";
+            var dependency = CreateDependency(revision: commit, selectedFiles: new[] { "models/model.onnx" });
+            var snapshotFile = CachePaths.GetSnapshotFilePath(dependency.Repository, commit, "models/model.onnx");
+            Directory.CreateDirectory(Path.GetDirectoryName(snapshotFile) ?? throw new InvalidOperationException());
+            File.WriteAllText(snapshotFile, "onnx");
+
+            var status = BuildStatusReport(dependency).DependencyStatuses.Single();
+
+            Assert.That(File.Exists(CachePaths.GetRevisionRefPath(dependency.Repository, commit)), Is.False);
+            Assert.That(status.ReasonCode, Is.EqualTo(DependencyReasonCode.ImportBindingMissing),
+                "Downloaded, not set up yet. Before, the missing ref made it 'Not downloaded'.");
+            Assert.That(new RawCacheService(new HttpClient()).GetCachedOrThrow(dependency).SnapshotRootPath,
+                Is.EqualTo(CachePaths.GetSnapshotRoot(dependency.Repository, commit)));
+        }
+
+        /// <summary>
+        /// Verifies a branch name never falls back to a snapshot folder: only a ref names a branch's commit.
+        /// </summary>
+        [Test]
+        public void GetCachedCommit_UsesSnapshotFolderOnlyForFullCommitHashes()
+        {
+            const string repository = "doji/test-model";
+            Directory.CreateDirectory(CachePaths.GetSnapshotRoot(repository, "main"));
+            Directory.CreateDirectory(CachePaths.GetSnapshotRoot(repository, "0123456"));
+
+            Assert.That(CachePaths.GetCachedCommit(repository, "main"), Is.Null);
+            Assert.That(CachePaths.GetCachedCommit(repository, "0123456"), Is.Null);
+            Assert.That(CachePaths.GetCachedCommit(repository, "0123456789abcdef0123456789abcdef01234567"), Is.Null,
+                "A commit without a snapshot folder is not cached.");
+        }
+
+        /// <summary>
         /// Verifies selected-file dependencies become missing when the raw cache lacks one selected file.
         /// </summary>
         [Test]

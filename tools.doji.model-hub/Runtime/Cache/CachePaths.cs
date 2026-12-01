@@ -317,6 +317,44 @@ namespace Doji.AI.ModelHub
         }
 
         /// <summary>
+        /// Gets the commit that a cached revision points at, or null when the cache has none. A ref file names the
+        /// commit. Without one, a full commit hash names its snapshot folder directly, as in
+        /// <c>try_to_load_from_cache</c> of <c>huggingface_hub</c>, which writes no ref for a commit hash. So a snapshot
+        /// that Python downloaded at a pinned commit counts. Throws when the ref file exists but cannot be read.
+        /// </summary>
+        public static string GetCachedCommit(string repository, string revision)
+        {
+            var refPath = GetRevisionRefPath(repository, revision);
+            if (File.Exists(refPath))
+            {
+                return File.ReadAllText(refPath).Trim();
+            }
+
+            return IsCommitHash(revision) && Directory.Exists(GetSnapshotRoot(repository, revision)) ? revision : null;
+        }
+
+        /// <summary>
+        /// Whether a revision is a full commit hash: 40 lowercase hexadecimal characters, as the Hub writes them.
+        /// </summary>
+        public static bool IsCommitHash(string revision)
+        {
+            if (revision == null || revision.Length != 40)
+            {
+                return false;
+            }
+
+            foreach (var character in revision)
+            {
+                if (character is not (>= '0' and <= '9' or >= 'a' and <= 'f'))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>
         /// Gets the snapshot folder of one commit.
         /// </summary>
         public static string GetSnapshotRoot(string repository, string commitHash)

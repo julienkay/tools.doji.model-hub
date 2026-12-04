@@ -316,6 +316,10 @@ namespace Doji.AI.ModelHub.Editor.Tests
             var registry = UseRegistry(Model("download",
                 new RuntimeModelFile { repoPath = "onnx/small.onnx", label = "Small (63 MB)" },
                 new RuntimeModelFile { repoPath = "unet/model.onnx" }));
+            registry.packages.Single().models.Single().dataFiles = new[] {
+                new RuntimeDataFile { repoPath = "model.gguf" },
+                new RuntimeDataFile { repoPath = "tokenizer.json" }
+            };
             registry.packages = registry.packages
                 .Append(Package("tools.doji.other", new RuntimeModelEntry { repoId = "doji/other", files = new[] { new RuntimeModelFile { repoPath = "a.sentis" } } }))
                 .ToArray();
@@ -326,6 +330,8 @@ namespace Doji.AI.ModelHub.Editor.Tests
             Assert.That(files.Select(file => file.RepoId).Distinct(), Is.EqualTo(new[] { Repo }));
             Assert.That(files[0].Delivery, Is.EqualTo(ModelDelivery.Download));
             Assert.That(Hub.GetModelFiles(null).Count, Is.EqualTo(3));
+            Assert.That(Hub.GetModelFiles("tools.doji.test", ModelFiles.IsGguf).Select(file => file.RepoPath),
+                Is.EqualTo(new[] { "onnx/small.onnx", "unet/model.onnx", "model.gguf" }));
         }
 
         /// <summary>

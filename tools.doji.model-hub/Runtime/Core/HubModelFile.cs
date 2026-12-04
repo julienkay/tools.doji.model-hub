@@ -82,16 +82,40 @@ namespace Doji.AI.ModelHub
             return path;
         }
 
-        internal static IReadOnlyList<HubModelFile> FromRegistry(RuntimeRegistry registry, string packageId)
+        internal static IReadOnlyList<HubModelFile> FromRegistry(RuntimeRegistry registry, string packageId,
+            Func<string, bool> includeDataFile = null)
         {
             return (registry?.packages ?? Array.Empty<RuntimePackageEntry>())
                 .Where(package => package != null && (packageId == null || string.Equals(package.packageId, packageId, StringComparison.Ordinal)))
                 .SelectMany(package => (package.models ?? Array.Empty<RuntimeModelEntry>())
                     .Where(model => model != null)
-                    .SelectMany(model => (model.files ?? Array.Empty<RuntimeModelFile>())
-                        .Where(file => file != null)
-                        .Select(file => new HubModelFile(package.packageId, model.repoId, file.repoPath, file.label, model.Delivery))))
+                    .SelectMany(model => EnumerateFiles(package, model, includeDataFile)))
                 .ToArray();
+        }
+
+        private static IEnumerable<HubModelFile> EnumerateFiles(RuntimePackageEntry package, RuntimeModelEntry model,
+            Func<string, bool> includeDataFile)
+        {
+            foreach (var file in model.files ?? Array.Empty<RuntimeModelFile>())
+            {
+                if (file != null)
+                {
+                    yield return new HubModelFile(package.packageId, model.repoId, file.repoPath, file.label, model.Delivery);
+                }
+            }
+
+            if (includeDataFile == null)
+            {
+                yield break;
+            }
+
+            foreach (var file in model.dataFiles ?? Array.Empty<RuntimeDataFile>())
+            {
+                if (file != null && includeDataFile(file.repoPath))
+                {
+                    yield return new HubModelFile(package.packageId, model.repoId, file.repoPath, null, model.Delivery);
+                }
+            }
         }
     }
 }

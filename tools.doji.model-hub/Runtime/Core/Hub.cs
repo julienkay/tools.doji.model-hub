@@ -300,6 +300,15 @@ namespace Doji.AI.ModelHub
             return HubModelFile.FromRegistry(RuntimeModels.GetCatalog(), packageId);
         }
 
+        /// <summary>
+        /// Lists model files and any data files accepted by <paramref name="includeDataFile"/>, such as GGUF files
+        /// that a package loads itself. Use <see cref="PretrainedRepository.GetFilePath"/> to open those data files.
+        /// </summary>
+        public static IReadOnlyList<HubModelFile> GetModelFiles(string packageId, Func<string, bool> includeDataFile)
+        {
+            return HubModelFile.FromRegistry(RuntimeModels.GetCatalog(), packageId, includeDataFile);
+        }
+
         public static async Task<IReadOnlyList<HubModelFile>> GetModelFilesAsync(string packageId)
         {
             return HubModelFile.FromRegistry(await RuntimeModels.GetCatalogAsync(), packageId);

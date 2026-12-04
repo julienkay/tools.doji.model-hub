@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+### Added
+
+- `Hub.GetModelFiles` can include data files that a package loads itself, such as GGUF files in a model picker.
+
 ## [0.1.0] - 2026-12-02
 
 ### Added

@@ -1,6 +1,6 @@
 ---
 name: model-hub-dependency
-description: Declare Hugging Face model dependencies for a Unity package or project with AI Model Hub (`tools.doji.model-hub`): write `model-hub-manifest.json` with model ids, revisions, file selection, optional variants, picker labels, and per-file conversion defaults (quantization, fixed input shapes), then load the models in code. Use when adding, changing, or reviewing a model dependency, or when a model should ship quantized.
+description: Declare Hugging Face model dependencies for a Unity package or project with AI Model Hub (`tools.doji.model-hub`): write `model-hub-manifest.json` with model ids, revisions, file selection, optional variants, picker labels, and per-file conversion defaults (quantization, fixed input shapes), then download and load the models in code. Use when adding, changing, or reviewing a model dependency, when writing package code for a model for the first time (get the model through Model Hub, not huggingface_hub), when deciding whether a model is optional, or when a model should ship quantized.
 ---
 
 # Declare an AI Model Hub dependency
@@ -33,20 +33,30 @@ Put `model-hub-manifest.json` at the package root (`Packages/<package-id>/`). Fo
 | `version` | Required, `1`. |
 | `id` | Required. Public Hugging Face `repo_id`. Gated and private models fail. Unique per manifest. |
 | `revision` | Branch, tag, or commit. Default `main`. Pin a commit for reproducible builds. |
-| `optional` | Package manifests only. `true` makes the whole model opt-in. It is declared, but not downloaded, converted, or bundled until the project manifest lists it (Model Hub **Available** group and **Add**, or `model_hub_add --repo <id>`). Default `false`. Use it for large models a project may not need. In a project manifest it is an issue: a project uses every model it lists. |
+| `optional` | Package manifests only. `true` makes the whole model opt-in. It is declared, but not downloaded, converted, or bundled until the project manifest lists it (Model Hub **Available** group and **Add**, or `model_hub_add --repo <id>`). Default `false`. Decide by the feature, not by the size: a model that only an extra feature of the package uses is optional; a model that the main feature of the package runs on is required, however large it is. In a project manifest it is an issue: a project uses every model it lists. |
 | `files` | Omit to take every file of the repo. A repo with both `.onnx` and `.sentis` files then fails: list the files. |
-| `files[].path` | Exact repo-relative path. `.onnx` is converted, `.sentis` is used as is, other files (configs, tokenizers) ship like the model and are read with `Hub.ReadTextAsync`. ONNX external weights (`.onnx_data`, `.onnx.data`, a `weights.pb` beside the only `.onnx` of its folder) come along: do not list them. |
+| `files[].path` | Exact repo-relative path. `.onnx` is converted, `.sentis` is used as is, other files (configs, tokenizers, weight files such as `.gguf` or `.safetensors`) ship like the model. Read text files with `Hub.ReadTextAsync`; open large binary files from their cache path, `Hub.GetFilePathAsync`. ONNX external weights (`.onnx_data`, `.onnx.data`, a `weights.pb` beside the only `.onnx` of its folder) come along: do not list them. |
 | `files[].optional` | `true` offers the file to projects. It is ignored until the project manifest lists it (Files tab, or `model_hub_add --repo <id> --path <p>`). If all model files are optional, Model Hub shows `Choose files`. |
 | `files[].label` | Name in model pickers (`[HubModel]` dropdown, `HubModelFile.DisplayName`). |
 | `files[].conversion` | `.onnx` only. Default conversion for every project. |
 | `conversion.quantization` | `none` (default), `float16`, or `uint8`. Exact lowercase. `int8` is invalid. |
 | `conversion.inputShapes` | Input name to the full dimension list. `-1` keeps a dimension dynamic. |
 
-Optional model:
+Optional model, for an extra feature of the package:
 
 ```json
-{ "id": "owner/large-model", "optional": true, "files": [ { "path": "onnx/model.onnx" } ] }
+{ "id": "owner/extra-feature-model", "optional": true, "files": [ { "path": "onnx/model.onnx" } ] }
 ```
+
+## A new model while you write the package code
+
+When package code for a model is written for the first time, the model does not exist on the machine yet. Get it through Model Hub, in this order:
+
+1. Declare it in the package manifest first, with the files the code reads.
+2. Download it with Model Hub: `unity command model_hub_sync --repo <id> --mode download` (sibling skill `model-hub-cli`), or batch mode `-executeMethod Doji.AI.ModelHub.Editor.ModelHubBatch.Sync -modelHubRepo <id> -modelHubMode download`. Ask the user first when it is large.
+3. Read it in code through `Hub` (`LoadModelAsync`, `ReadTextAsync`, `GetFilePathAsync`).
+
+Do not download it with `huggingface_hub`, the `hf` CLI, or a script into a folder of your own. Model Hub then finds nothing, and the code is tested against files that users never get. A required model needs no `model_hub_add` and no project manifest entry: `model_hub_add` is only for optional models and files.
 
 - Status is `NotEnabled`, a neutral state: no warning, no setup prompt, skipped by sync, no part in revision conflicts.
 - When the project enables it, its required files are selected. `files[].optional` keeps its meaning inside it.

@@ -23,13 +23,13 @@
     },
     "com.unity.burst": {
       "version": "2.0.0",
-      "depth": 2,
+      "depth": 1,
       "source": "builtin",
       "dependencies": {}
     },
     "com.unity.collections": {
       "version": "6.6.0",
-      "depth": 2,
+      "depth": 1,
       "source": "builtin",
       "dependencies": {
         "com.unity.burst": "1.8.25",
@@ -79,6 +79,12 @@
         "com.unity.modules.uielements": "1.0.0"
       },
       "url": "https://packages.unity.com"
+    },
+    "com.unity.mathematics": {
+      "version": "1.4.0",
+      "depth": 1,
+      "source": "builtin",
+      "dependencies": {}
     },
     "com.unity.nuget.mono-cecil": {
       "version": "1.11.6",
@@ -173,7 +179,7 @@
     },
     "com.unity.test-framework.performance": {
       "version": "6.6.0",
-      "depth": 3,
+      "depth": 2,
       "source": "builtin",
       "dependencies": {
         "com.unity.test-framework": "1.1.33",
@@ -213,10 +219,10 @@
       "source": "local",
       "dependencies": {
         "tools.doji.downloads": "1.0.0",
-        "tools.doji.formats.onnx": "1.0.0",
-        "tools.doji.onnx-model-loader": "1.0.0",
+        "tools.doji.formats.onnx": "0.1.0",
+        "tools.doji.onnx-model-loader": "0.1.0",
         "com.unity.ai.inference": "2.6.1",
-        "tools.doji.sentis-utils": "0.1.1",
+        "tools.doji.sentis-utils": "0.2.0",
         "com.unity.nuget.newtonsoft-json": "3.2.2"
       }
     },
@@ -233,8 +239,11 @@
       "depth": 0,
       "source": "local",
       "dependencies": {
-        "tools.doji.formats.onnx": "1.0.0",
-        "com.unity.ai.inference": "2.6.1"
+        "tools.doji.formats.onnx": "0.1.0",
+        "com.unity.ai.inference": "2.6.1",
+        "com.unity.burst": "1.8.17",
+        "com.unity.collections": "2.4.3",
+        "com.unity.mathematics": "1.2.1"
       }
     },
     "tools.doji.sentis-utils": {
@@ -242,7 +251,8 @@
       "depth": 0,
       "source": "local",
       "dependencies": {
-        "com.unity.ai.inference": "2.5.0"
+        "com.unity.ai.inference": "2.5.0",
+        "com.unity.collections": "2.4.3"
       }
     },
     "com.unity.modules.adaptiveperformance": {

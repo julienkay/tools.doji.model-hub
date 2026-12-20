@@ -91,7 +91,10 @@ namespace Doji.AI.ModelHub.Editor.Tests
             Assert.That(Directory.Exists(cachedFile.SnapshotRootPath), Is.True);
             Assert.That(cachedFile.TryGetFilePath("onnx/model.onnx", out var onnxPath), Is.True);
             Assert.That(File.Exists(onnxPath), Is.True);
-            Assert.That(new FileInfo(onnxPath).Length, Is.GreaterThan(0));
+            // The snapshot file is a symlink, for which FileInfo.Length is 0 on Windows.
+            using (var stream = File.OpenRead(onnxPath)) {
+                Assert.That(stream.Length, Is.GreaterThan(0));
+            }
             Assert.That(cachedFile.Metadata.ResolvedCommitHash, Has.Length.EqualTo(40));
             StringAssert.Contains(Path.Combine("snapshots", cachedFile.Metadata.ResolvedCommitHash, "onnx", "model.onnx"), onnxPath);
         }
